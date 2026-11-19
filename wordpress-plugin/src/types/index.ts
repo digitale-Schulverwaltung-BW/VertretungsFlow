@@ -71,6 +71,26 @@ export interface Absence {
   attachments?: Attachment[];
 }
 
+export type MessageKind = 'inquiry' | 'reply' | 'change';
+
+export interface AbsenceMessage {
+  id: number;
+  absence_id: number;
+  kind: MessageKind;
+  body: string;
+  created_at: string;
+  author: Pick<User, 'id' | 'username' | 'full_name' | 'role'>;
+}
+
+export interface AbsenceRevisionRequest {
+  admin_notes?: string | null;
+  lessons: Array<{
+    id: number;
+    notes?: string | null;
+    can_be_canceled?: boolean;
+  }>;
+}
+
 export interface LoginResponse {
   access_token: string;
   token_type: string;

@@ -6,7 +6,7 @@ import re
 from datetime import datetime, date
 from typing import Optional, List, Union
 from pydantic import BaseModel, EmailStr, Field, field_validator
-from app.models.models import UserRole, AbsenceStatus
+from app.models.models import UserRole, AbsenceStatus, MessageKind
 
 # ============ Security: Allowed Absence Reasons ============
 
@@ -252,12 +252,88 @@ class AffectedLessonUpdate(BaseModel):
     """Update für Hinweise zu betroffenen Stunden"""
 
     notes: Optional[str] = None
+    can_be_canceled: Optional[bool] = None
 
     @field_validator("notes")
     @classmethod
     def validate_notes(cls, v):
         """Sanitization for lesson notes"""
         return sanitize_text_input(v, max_length=1000, allow_newlines=True)
+
+
+class LessonRevision(BaseModel):
+    """Änderung an einer einzelnen betroffenen Stunde (Teil von AbsenceRevision)"""
+
+    id: int
+    notes: Optional[str] = None
+    can_be_canceled: Optional[bool] = None
+
+    @field_validator("notes")
+    @classmethod
+    def validate_notes(cls, v):
+        """Sanitization for lesson notes"""
+        return sanitize_text_input(v, max_length=1000, allow_newlines=True)
+
+
+class AbsenceRevision(BaseModel):
+    """
+    Nachträgliche Änderung einer Abwesenheit durch die Lehrkraft.
+
+    Datum und Zeiten sind bewusst nicht änderbar (dafür neue Abwesenheit anlegen).
+    """
+
+    admin_notes: Optional[str] = None
+    lessons: List[LessonRevision] = []
+
+    @field_validator("admin_notes")
+    @classmethod
+    def validate_admin_notes(cls, v):
+        """Sanitization for admin notes"""
+        return sanitize_text_input(v, max_length=2000, allow_newlines=True)
+
+
+# ============ Message Schemas ============
+
+
+class MessageAuthor(BaseModel):
+    """Kurzinfo zum Autor eines Verlaufseintrags"""
+
+    id: int
+    username: str
+    full_name: Optional[str] = None
+    role: UserRole
+
+    class Config:
+        from_attributes = True
+
+
+class AbsenceMessageCreate(BaseModel):
+    """Neue Rückfrage bzw. Antwort"""
+
+    body: str = Field(..., min_length=1, max_length=2000)
+
+    @field_validator("body")
+    @classmethod
+    def validate_body(cls, v: str) -> str:
+        """Sanitization; leerer Text nach dem Trimmen ist ungültig"""
+        cleaned = sanitize_text_input(v, max_length=2000, allow_newlines=True)
+        if not cleaned or not cleaned.strip():
+            raise ValueError("Nachricht darf nicht leer sein")
+        return cleaned.strip()
+
+
+class AbsenceMessageResponse(BaseModel):
+    """Eintrag im Nachrichtenverlauf"""
+
+    id: int
+    absence_id: int
+    kind: MessageKind
+    body: str
+    created_at: datetime
+    author: MessageAuthor
+
+    class Config:
+        from_attributes = True
 
 
 # ============ Attachment Schemas ============

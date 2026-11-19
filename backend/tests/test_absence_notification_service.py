@@ -485,3 +485,79 @@ class TestSendRejectedNotification:
 
         # Should NOT raise
         await service.send_rejected_notification(mock_absence, mock_approver, mock_db)
+
+
+# ============================================================================
+# Test Inquiry / Reply / Changed notifications
+# ============================================================================
+
+
+class TestInquiryReplyChangedNotifications:
+    """Rückfrage, Antwort und Änderungsmail"""
+
+    @pytest.mark.asyncio
+    @patch("app.services.absence_notification_service.email_service")
+    async def test_inquiry_goes_to_teacher(
+        self, mock_email_svc, service, mock_absence, mock_approver
+    ):
+        mock_email_svc.send_absence_inquiry_notification = AsyncMock(return_value=True)
+
+        await service.send_inquiry_notification(mock_absence, mock_approver, "Frage?")
+
+        kwargs = mock_email_svc.send_absence_inquiry_notification.call_args.kwargs
+        assert kwargs["teacher_email"] == "max.mustermann@schule.de"
+        assert kwargs["author_name"] == "Dr. Abteilungsleiter"
+        assert kwargs["message"] == "Frage?"
+
+    @pytest.mark.asyncio
+    @patch("app.services.absence_notification_service.email_service")
+    async def test_inquiry_skipped_without_teacher_email(
+        self, mock_email_svc, service, mock_absence_no_teacher_email, mock_approver
+    ):
+        mock_email_svc.send_absence_inquiry_notification = AsyncMock()
+
+        await service.send_inquiry_notification(
+            mock_absence_no_teacher_email, mock_approver, "Frage?"
+        )
+
+        mock_email_svc.send_absence_inquiry_notification.assert_not_called()
+
+    @pytest.mark.asyncio
+    @patch("app.services.absence_notification_service.email_service")
+    async def test_reply_goes_to_inquirers(self, mock_email_svc, service, mock_absence):
+        mock_email_svc.send_absence_reply_notification = AsyncMock(return_value=True)
+
+        await service.send_reply_notification(
+            mock_absence, ["planer@schule.de"], "Antwort"
+        )
+
+        kwargs = mock_email_svc.send_absence_reply_notification.call_args.kwargs
+        assert kwargs["recipient_emails"] == ["planer@schule.de"]
+        assert kwargs["teacher_name"] == "Max Mustermann"
+
+    @pytest.mark.asyncio
+    @patch("app.services.absence_notification_service.email_service")
+    @patch("app.services.absence_notification_service.get_recipients_by_roles")
+    async def test_changed_goes_to_dept_heads_planners_admins_deduplicated(
+        self, mock_get_recipients, mock_email_svc, service, mock_absence, mock_db
+    ):
+        mock_get_recipients.return_value = ["a@schule.de", "b@schule.de", "a@schule.de"]
+        mock_email_svc.send_absence_changed_notification = AsyncMock(return_value=True)
+
+        await service.send_changed_notification(mock_absence, "Änderung", mock_db)
+
+        kwargs = mock_email_svc.send_absence_changed_notification.call_args.kwargs
+        assert kwargs["recipient_emails"] == ["a@schule.de", "b@schule.de"]
+        assert kwargs["changes"] == "Änderung"
+
+    @pytest.mark.asyncio
+    @patch("app.services.absence_notification_service.email_service")
+    @patch("app.services.absence_notification_service.get_recipients_by_roles")
+    async def test_changed_swallows_errors(
+        self, mock_get_recipients, mock_email_svc, service, mock_absence, mock_db
+    ):
+        mock_get_recipients.side_effect = RuntimeError("db down")
+
+        await service.send_changed_notification(mock_absence, "x", mock_db)
+
+        mock_email_svc.send_absence_changed_notification.assert_not_called()

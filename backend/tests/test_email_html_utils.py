@@ -302,3 +302,26 @@ class TestDeletedHtml:
         html = deleted_html("Max Muster", "Krankheit", "10.02.2026", "12.02.2026", 42)
         assert "Abwesenheit genehmigen" not in html
         assert "Erledigt melden" not in html
+
+
+class TestInquiryReplyChangedHtml:
+    """Rückfrage-, Antwort- und Änderungs-Templates"""
+
+    def test_inquiry_escapes_html_and_links(self):
+        from app.utils.email_html_utils import inquiry_html
+
+        html = inquiry_html(
+            7, "Frau <b>X</b>", "Zeile1\n<script>", "http://x/#/absence/7"
+        )
+
+        assert "<script>" not in html
+        assert "&lt;script&gt;" in html
+        assert "Zeile1<br>" in html
+        assert 'href="http://x/#/absence/7"' in html
+
+    def test_reply_and_changed_contain_id_and_text(self):
+        from app.utils.email_html_utils import changed_html, reply_html
+
+        assert "#7" in reply_html(7, "Lehrer", "Antwort", "http://x")
+        changed = changed_html(7, "Lehrer", "A → B", "http://x")
+        assert "#7" in changed and "A → B" in changed

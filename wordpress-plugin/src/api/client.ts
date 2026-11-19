@@ -11,6 +11,8 @@ import type {
   CreateAbsenceRequest,
   TeacherInfo,
   Attachment,
+  AbsenceMessage,
+  AbsenceRevisionRequest,
 } from '../types';
 
 // Note: Window.vertretungsflowConfig type is defined in types/index.ts
@@ -222,6 +224,39 @@ class APIClient {
       method: 'PATCH',
       url: `/absences/${absenceId}/lessons/${lessonId}`,
       data: lessonData,
+    });
+  }
+
+  /**
+   * Hinweise, "Kann entfallen" und Bemerkungen einer offenen Abwesenheit ändern
+   * (Datum und Zeiten sind nicht änderbar)
+   */
+  async reviseAbsence(absenceId: number, revision: AbsenceRevisionRequest): Promise<Absence> {
+    return this.request<Absence>({
+      method: 'PATCH',
+      url: `/absences/${absenceId}/details`,
+      data: revision,
+    });
+  }
+
+  /**
+   * Nachrichtenverlauf (Rückfragen, Antworten, Änderungen) laden
+   */
+  async getMessages(absenceId: number): Promise<AbsenceMessage[]> {
+    return this.request<AbsenceMessage[]>({
+      method: 'GET',
+      url: `/absences/${absenceId}/messages`,
+    });
+  }
+
+  /**
+   * Rückfrage (Planung/Abteilungsleitung) bzw. Antwort (Lehrkraft) senden
+   */
+  async postMessage(absenceId: number, body: string): Promise<AbsenceMessage> {
+    return this.request<AbsenceMessage>({
+      method: 'POST',
+      url: `/absences/${absenceId}/messages`,
+      data: { body },
     });
   }
 

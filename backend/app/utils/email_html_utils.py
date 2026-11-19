@@ -180,6 +180,111 @@ def _feedback_block(feedback: Optional[str]) -> str:
     )
 
 
+def _message_block(title: str, text: str) -> str:
+    """Hervorgehobener Textblock (Rückfrage, Antwort, Änderungen); Zeilenumbrüche bleiben erhalten"""
+    return (
+        f'<div style="{_FEEDBACK_STYLE}">'
+        f'<div style="font-weight: bold; margin-bottom: 4px;">{_esc(title)}</div>'
+        f'{_esc(text).replace(chr(10), "<br>")}'
+        f"</div>"
+    )
+
+
+def inquiry_html(
+    absence_id: int, author_name: str, message: str, absence_url: str
+) -> str:
+    """
+    HTML-Template: Rückfrage zur Abwesenheit (an Lehrkraft)
+
+    Args:
+        absence_id: ID der Abwesenheit
+        author_name: Name der fragenden Person
+        message: Text der Rückfrage
+        absence_url: Direktlink zur Abwesenheit
+
+    Returns:
+        HTML-String
+    """
+    header = (
+        f'<h2 style="{_HEADER_BLUE}">Rückfrage zu Ihrer Abwesenheit</h2>'
+        f'<p style="{_SUBTITLE_STYLE}">'
+        f"{_esc(author_name)} hat eine Rückfrage zu Ihrer Abwesenheitsmeldung.</p>"
+    )
+    content = (
+        f'<table style="{_TABLE_STYLE}">'
+        + _detail_row("Abwesenheits-ID", f"#{absence_id}")
+        + _detail_row("Von", _esc(author_name))
+        + "</table>"
+        + _message_block("Rückfrage:", message)
+        + f'<a href="{_esc(absence_url)}" style="{_BTN_BLUE}">Antworten</a>'
+    )
+    return _wrap(header, content)
+
+
+def reply_html(
+    absence_id: int, teacher_name: str, message: str, absence_url: str
+) -> str:
+    """
+    HTML-Template: Antwort der Lehrkraft auf eine Rückfrage (an Fragende)
+
+    Args:
+        absence_id: ID der Abwesenheit
+        teacher_name: Name der Lehrkraft
+        message: Text der Antwort
+        absence_url: Direktlink zur Abwesenheit
+
+    Returns:
+        HTML-String
+    """
+    header = (
+        f'<h2 style="{_HEADER_BLUE}">Antwort auf Ihre Rückfrage</h2>'
+        f'<p style="{_SUBTITLE_STYLE}">'
+        f"{_esc(teacher_name)} hat auf Ihre Rückfrage zu Abwesenheit "
+        f"#{absence_id} geantwortet.</p>"
+    )
+    content = (
+        f'<table style="{_TABLE_STYLE}">'
+        + _detail_row("Abwesenheits-ID", f"#{absence_id}")
+        + _detail_row("Lehrkraft", _esc(teacher_name))
+        + "</table>"
+        + _message_block("Antwort:", message)
+        + f'<a href="{_esc(absence_url)}" style="{_BTN_BLUE}">Details ansehen</a>'
+    )
+    return _wrap(header, content)
+
+
+def changed_html(
+    absence_id: int, teacher_name: str, changes: str, absence_url: str
+) -> str:
+    """
+    HTML-Template: Lehrkraft hat eine genehmigte Abwesenheit geändert (an Beteiligte)
+
+    Args:
+        absence_id: ID der Abwesenheit
+        teacher_name: Name der Lehrkraft
+        changes: Beschreibung der Änderungen (eine pro Zeile)
+        absence_url: Direktlink zur Abwesenheit
+
+    Returns:
+        HTML-String
+    """
+    header = (
+        f'<h2 style="{_HEADER_BLUE}">Abwesenheit geändert</h2>'
+        f'<p style="{_SUBTITLE_STYLE}">'
+        f"{_esc(teacher_name)} hat die bereits genehmigte Abwesenheit "
+        f"#{absence_id} geändert.</p>"
+    )
+    content = (
+        f'<table style="{_TABLE_STYLE}">'
+        + _detail_row("Abwesenheits-ID", f"#{absence_id}")
+        + _detail_row("Lehrkraft", _esc(teacher_name))
+        + "</table>"
+        + _message_block("Änderungen:", changes)
+        + f'<a href="{_esc(absence_url)}" style="{_BTN_BLUE}">Details ansehen</a>'
+    )
+    return _wrap(header, content)
+
+
 def completed_html(
     absence_id: int, absence_url: str, feedback: Optional[str] = None
 ) -> str:

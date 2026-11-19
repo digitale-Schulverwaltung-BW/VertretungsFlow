@@ -406,3 +406,30 @@ class TestAbsenceFeedbackSchemas:
 
         with pytest.raises(ValidationError):
             AbsenceCompletion(feedback="x" * 2001)
+
+
+class TestMessageAndRevisionSchemas:
+    """AbsenceMessageCreate / AbsenceRevision"""
+
+    def test_message_is_trimmed_and_sanitized(self):
+        from app.schemas.schemas import AbsenceMessageCreate
+
+        msg = AbsenceMessageCreate(body="  Hallo <script>x</script> Welt  ")
+        assert "<script>" not in msg.body
+        assert msg.body == msg.body.strip()
+
+    def test_blank_message_rejected(self):
+        import pytest
+        from pydantic import ValidationError
+        from app.schemas.schemas import AbsenceMessageCreate
+
+        with pytest.raises(ValidationError):
+            AbsenceMessageCreate(body="   ")
+
+    def test_revision_tracks_explicitly_set_fields(self):
+        from app.schemas.schemas import AbsenceRevision, LessonRevision
+
+        revision = AbsenceRevision(lessons=[LessonRevision(id=1, notes="")])
+        assert "admin_notes" not in revision.model_fields_set
+        assert "notes" in revision.lessons[0].model_fields_set
+        assert revision.lessons[0].notes is None

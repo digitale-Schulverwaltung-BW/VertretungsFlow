@@ -3,8 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import api from '../../api/client';
-import type { Absence, User } from '../../types';
+import type { Absence, AbsenceRevisionRequest, User } from '../../types';
 import { getAbsenceReasonLabel } from '../../constants';
+import MessageThread from './MessageThread';
 
 interface NavEntry {
   id: number;
@@ -28,6 +29,14 @@ const AbsenceDetail: React.FC = () => {
   const [feedback, setFeedback] = useState('');
   const [currentIndex, setCurrentIndex] = useState<number>(-1);
 
+  // Bearbeitungsmodus für die Lehrkraft (Hinweise, "Kann entfallen", Bemerkungen)
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [draftNotes, setDraftNotes] = useState<Record<number, string>>({});
+  const [draftCancel, setDraftCancel] = useState<Record<number, boolean>>({});
+  const [draftAdminNotes, setDraftAdminNotes] = useState('');
+  const [messagesVersion, setMessagesVersion] = useState(0);
+
   useEffect(() => {
     const loadData = async () => {
       if (!id) {
@@ -50,6 +59,7 @@ const AbsenceDetail: React.FC = () => {
         setAllAbsences(entries);
         setCurrentIndex(entries.findIndex(e => e.id === parseInt(id)));
         setFeedback('');
+        setEditing(false);
       } catch (err: any) {
         setError(err.message || 'Fehler beim Laden der Abwesenheit');
       } finally {
@@ -102,6 +112,65 @@ const AbsenceDetail: React.FC = () => {
     }
   };
 
+  const startEditing = () => {
+    if (!absence) return;
+    const notes: Record<number, string> = {};
+    const cancel: Record<number, boolean> = {};
+    (absence.affected_lessons || []).forEach(lesson => {
+      if (lesson.id !== undefined) {
+        notes[lesson.id] = lesson.notes || '';
+        cancel[lesson.id] = !!lesson.can_be_canceled;
+      }
+    });
+    setDraftNotes(notes);
+    setDraftCancel(cancel);
+    setDraftAdminNotes(absence.admin_notes || '');
+    setEditing(true);
+  };
+
+  const handleSaveEdits = async () => {
+    if (!absence || !id) return;
+
+    // Nur tatsächlich geänderte Felder senden
+    const lessons: AbsenceRevisionRequest['lessons'] = [];
+    (absence.affected_lessons || []).forEach(lesson => {
+      if (lesson.id === undefined) return;
+      const item: AbsenceRevisionRequest['lessons'][number] = { id: lesson.id };
+      let changed = false;
+      if ((draftNotes[lesson.id] ?? '') !== (lesson.notes || '')) {
+        item.notes = draftNotes[lesson.id];
+        changed = true;
+      }
+      if ((draftCancel[lesson.id] ?? false) !== !!lesson.can_be_canceled) {
+        item.can_be_canceled = draftCancel[lesson.id];
+        changed = true;
+      }
+      if (changed) lessons.push(item);
+    });
+
+    const revision: AbsenceRevisionRequest = { lessons };
+    if (draftAdminNotes !== (absence.admin_notes || '')) {
+      revision.admin_notes = draftAdminNotes;
+    }
+
+    if (lessons.length === 0 && revision.admin_notes === undefined) {
+      setEditing(false);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const updated = await api.reviseAbsence(parseInt(id), revision);
+      setAbsence(updated);
+      setEditing(false);
+      setMessagesVersion(v => v + 1);
+    } catch (err: any) {
+      alert(err.message || 'Fehler beim Speichern der Änderungen');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const statusStyles = {
       submitted: 'bg-yellow-100 text-yellow-800',
@@ -143,6 +212,10 @@ const AbsenceDetail: React.FC = () => {
   const canApprove = isAdminOrPlanner || user?.role === 'dept_head';
   const canComplete = isAdminOrPlanner || (user?.role === 'dept_head' && deptHeadsCanComplete);
   const canDelete = isAdminOrPlanner;
+
+  // Lehrkraft darf eigene offene Abwesenheiten nachträglich anpassen
+  const isOwner = !!user && !!absence && user.id === absence.teacher_id;
+  const canEdit = isOwner && (absence?.status === 'submitted' || absence?.status === 'approved');
 
   const hasPrevious = currentIndex > 0;
   const hasNext = currentIndex >= 0 && currentIndex < allAbsences.length - 1;
@@ -330,11 +403,28 @@ const AbsenceDetail: React.FC = () => {
           )}
 
           {/* Bemerkungen */}
-          {absence.admin_notes && (
+          {editing ? (
             <div className="md:col-span-2">
-              <h3 className="text-sm font-bold text-blue-600 mb-1">Bemerkungen</h3>
-              <p className="text-gray-900 whitespace-pre-wrap">{absence.admin_notes}</p>
+              <label htmlFor="admin-notes" className="block text-sm font-bold text-blue-600 mb-1">
+                Bemerkungen
+              </label>
+              <textarea
+                id="admin-notes"
+                value={draftAdminNotes}
+                onChange={(e) => setDraftAdminNotes(e.target.value)}
+                maxLength={2000}
+                rows={3}
+                disabled={saving}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
             </div>
+          ) : (
+            absence.admin_notes && (
+              <div className="md:col-span-2">
+                <h3 className="text-sm font-bold text-blue-600 mb-1">Bemerkungen</h3>
+                <p className="text-gray-900 whitespace-pre-wrap">{absence.admin_notes}</p>
+              </div>
+            )
           )}
 
           {/* Erstellt am */}
@@ -368,9 +458,34 @@ const AbsenceDetail: React.FC = () => {
 
       {/* Betroffene Stunden */}
       <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">
-          Betroffene Stunden ({absence.affected_lessons?.length || 0})
-        </h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold text-gray-900">
+            Betroffene Stunden ({absence.affected_lessons?.length || 0})
+          </h2>
+          {canEdit && !editing && (
+            <button
+              onClick={startEditing}
+              className="px-4 py-2 border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50 font-medium"
+            >
+              ✎ Bearbeiten
+            </button>
+          )}
+        </div>
+
+        {editing && (
+          <div className="mb-4 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 text-sm text-blue-900">
+            <p>
+              Sie können Hinweise, „Kann entfallen“ und Bemerkungen ändern. Datum und Zeiten sind
+              nicht änderbar – legen Sie dafür bitte eine neue Abwesenheit an.
+            </p>
+            {absence.status === 'approved' && (
+              <p className="mt-1 font-medium">
+                Diese Abwesenheit ist bereits genehmigt: Abteilungsleitung und Vertretungsplanung
+                werden über Ihre Änderungen per E-Mail informiert.
+              </p>
+            )}
+          </div>
+        )}
 
         {absence.affected_lessons && absence.affected_lessons.length > 0 ? (
           <div className="overflow-x-auto">
@@ -404,7 +519,18 @@ const AbsenceDetail: React.FC = () => {
                     </td>
                     {absence.reason !== 'personal' && (
                       <td className="px-4 py-3 whitespace-nowrap text-center">
-                        {lesson.can_be_canceled ? (
+                        {editing && lesson.id !== undefined ? (
+                          <input
+                            type="checkbox"
+                            aria-label={`Kann entfallen: ${lesson.subject || ''} ${lesson.period}`}
+                            checked={draftCancel[lesson.id] ?? false}
+                            onChange={(e) =>
+                              setDraftCancel(prev => ({ ...prev, [lesson.id!]: e.target.checked }))
+                            }
+                            disabled={saving}
+                            className="h-4 w-4"
+                          />
+                        ) : lesson.can_be_canceled ? (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                             ✓ Ja
                           </span>
@@ -416,7 +542,19 @@ const AbsenceDetail: React.FC = () => {
                       </td>
                     )}
                     <td className="px-4 py-3 text-sm text-gray-700">
-                      {lesson.notes ? (
+                      {editing && lesson.id !== undefined ? (
+                        <textarea
+                          aria-label={`Hinweis: ${lesson.subject || ''} ${lesson.period}`}
+                          value={draftNotes[lesson.id] ?? ''}
+                          onChange={(e) =>
+                            setDraftNotes(prev => ({ ...prev, [lesson.id!]: e.target.value }))
+                          }
+                          maxLength={1000}
+                          rows={2}
+                          disabled={saving}
+                          className="w-full min-w-[16rem] border border-gray-300 rounded-lg px-2 py-1 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      ) : lesson.notes ? (
                         <div className="max-w-md">
                           {lesson.notes}
                         </div>
@@ -432,7 +570,37 @@ const AbsenceDetail: React.FC = () => {
         ) : (
           <p className="text-gray-500 text-center py-4">Keine betroffenen Stunden</p>
         )}
+
+        {editing && (
+          <div className="flex gap-3 mt-4">
+            <button
+              onClick={handleSaveEdits}
+              disabled={saving}
+              className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+            >
+              {saving ? 'Speichert...' : 'Änderungen speichern'}
+            </button>
+            <button
+              onClick={() => setEditing(false)}
+              disabled={saving}
+              className="px-5 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 font-medium"
+            >
+              Abbrechen
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Verlauf: Rückfragen, Antworten, Änderungen */}
+      {user && absence.id !== undefined && (
+        <MessageThread
+          absenceId={absence.id}
+          absenceStatus={absence.status}
+          userRole={user.role}
+          isOwner={isOwner}
+          reloadKey={messagesVersion}
+        />
+      )}
 
       {/* Anhänge */}
       {absence.attachments && absence.attachments.length > 0 && (

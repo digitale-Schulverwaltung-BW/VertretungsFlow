@@ -633,3 +633,44 @@ class TestRealWorldScenarios:
         assert permission_service.can_delete_absence(
             other_teacher_user, other_teacher_absence
         )
+
+
+class TestMessageThreadAndRejected:
+    """Nachrichtenverlauf und Bearbeitung abgelehnter Abwesenheiten"""
+
+    def _absence(self, status, teacher_id=1):
+        absence = Mock()
+        absence.id = 1
+        absence.teacher_id = teacher_id
+        absence.status = status
+        return absence
+
+    def test_teacher_cannot_edit_rejected_absence(
+        self, permission_service, teacher_user
+    ):
+        absence = self._absence(AbsenceStatus.REJECTED)
+        assert not permission_service.can_edit_absence(teacher_user, absence)
+
+    @pytest.mark.parametrize(
+        "status", [AbsenceStatus.SUBMITTED, AbsenceStatus.APPROVED]
+    )
+    def test_thread_open_for_open_absences(
+        self, permission_service, teacher_user, planner_user, status
+    ):
+        absence = self._absence(status)
+        assert permission_service.can_use_message_thread(teacher_user, absence)
+        assert permission_service.can_use_message_thread(planner_user, absence)
+
+    @pytest.mark.parametrize(
+        "status", [AbsenceStatus.COMPLETED, AbsenceStatus.REJECTED]
+    )
+    def test_thread_closed_for_finished_absences(
+        self, permission_service, planner_user, status
+    ):
+        assert not permission_service.can_use_message_thread(
+            planner_user, self._absence(status)
+        )
+
+    def test_other_teacher_cannot_use_thread(self, permission_service, teacher_user):
+        absence = self._absence(AbsenceStatus.SUBMITTED, teacher_id=99)
+        assert not permission_service.can_use_message_thread(teacher_user, absence)

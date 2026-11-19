@@ -23,6 +23,9 @@ from app.schemas.schemas import (
     AbsenceCompletion,
     AffectedLessonUpdate,
     AffectedLessonResponse,
+    AbsenceRevision,
+    AbsenceMessageCreate,
+    AbsenceMessageResponse,
 )
 from app.api.auth import get_current_active_user, require_role, get_wordpress_proxy_user
 from app.services.webuntis_service import webuntis_service
@@ -30,6 +33,8 @@ from app.services.email_service import email_service
 from app.services.attachment_service import attachment_service
 from app.services.permission_service import permission_service
 from app.services.absence_service import absence_service
+from app.services.absence_message_service import absence_message_service
+from app.services.absence_revision_service import absence_revision_service
 
 router = APIRouter()
 
@@ -227,11 +232,94 @@ async def update_lesson_notes(
     # Update durchführen
     if lesson_update.notes is not None:
         lesson.notes = lesson_update.notes
+    if lesson_update.can_be_canceled is not None:
+        lesson.can_be_canceled = lesson_update.can_be_canceled
 
     db.commit()
     db.refresh(lesson)
 
     return lesson
+
+
+@router.patch("/{absence_id}/details", response_model=AbsenceResponse)
+@limiter.limit("30/minute")
+async def revise_absence(
+    request: Request,
+    absence_id: int,
+    revision: AbsenceRevision,
+    current_user: User = Depends(get_wordpress_proxy_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Ändert Hinweise, "Kann entfallen" und Bemerkungen einer offenen Abwesenheit
+
+    Datum und Zeiten sind nicht änderbar. Ist die Abwesenheit bereits genehmigt und
+    ändert die Lehrkraft etwas, werden Abteilungsleitung und Planung informiert.
+
+    Args:
+        absence_id: ID der Abwesenheit
+        revision: Änderungen
+        current_user: Aktueller User
+        db: Database Session
+
+    Returns:
+        Aktualisierte Abwesenheit
+    """
+    return await absence_revision_service.revise_absence(
+        absence_id, revision, current_user, db, request
+    )
+
+
+@router.get("/{absence_id}/messages", response_model=List[AbsenceMessageResponse])
+@limiter.limit("60/minute")
+async def list_messages(
+    request: Request,
+    absence_id: int,
+    current_user: User = Depends(get_wordpress_proxy_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Nachrichtenverlauf (Rückfragen, Antworten, Änderungen) einer Abwesenheit
+
+    Args:
+        absence_id: ID der Abwesenheit
+        current_user: Aktueller User
+        db: Database Session
+
+    Returns:
+        Liste der Verlaufseinträge, älteste zuerst
+    """
+    return absence_message_service.list_messages(absence_id, current_user, db)
+
+
+@router.post(
+    "/{absence_id}/messages",
+    response_model=AbsenceMessageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+@limiter.limit("20/minute")
+async def post_message(
+    request: Request,
+    absence_id: int,
+    message: AbsenceMessageCreate,
+    current_user: User = Depends(get_wordpress_proxy_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Rückfrage (Planung/Abteilungsleitung) bzw. Antwort (Lehrkraft) hinzufügen
+
+    Args:
+        absence_id: ID der Abwesenheit
+        message: Nachrichtentext
+        current_user: Aktueller User
+        db: Database Session
+
+    Returns:
+        Der neue Verlaufseintrag
+    """
+    return await absence_message_service.post_message(
+        absence_id, message.body, current_user, db, request
+    )
 
 
 @router.post("/{absence_id}/approve")
