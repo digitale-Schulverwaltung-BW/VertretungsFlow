@@ -242,6 +242,27 @@ bleibt einem späteren Release vorbehalten.
 
 ---
 
+## Lokale Anpassungen (ohne git-Konflikte)
+
+Schulspezifische Änderungen werden in nicht versionierten Dateien abgelegt, damit `git pull` nie an lokalen Modifikationen scheitert:
+
+| Zweck | Datei (gitignored) |
+|-------|--------------------|
+| PDF-Feldzuordnung (`form_mappings`) | `backend/config/pdf_form_mappings.local.json` – ersetzt `pdf_form_mappings.json`, sobald sie existiert |
+| Compose-Aufruf für `make` | `Makefile.local`, z.B. `COMPOSE = docker compose -f docker-compose.prod.yml` |
+
+Die Config wird in Production per Volume gemountet: nach einer Änderung genügt `make restart`.
+
+**Einmalige Umstellung auf einem Server mit lokal geänderten Dateien:**
+
+```bash
+cp backend/config/pdf_form_mappings.json backend/config/pdf_form_mappings.local.json
+echo 'COMPOSE = docker compose -f docker-compose.prod.yml' > Makefile.local
+git checkout -- Makefile backend/config/pdf_form_mappings.json
+git pull
+make rebuild
+```
+
 ## Sicherheits-Checkliste
 
 Vor dem Go-Live überprüfen:

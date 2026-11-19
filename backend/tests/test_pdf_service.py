@@ -579,3 +579,23 @@ class TestMergeFdfWithPdf:
             result = service._merge_fdf_with_pdf(fake_pdf, {"Count": 42})
 
         assert result == output_bytes
+
+
+class TestConfigPathResolution:
+    """pdf_form_mappings.local.json ersetzt die mitgelieferte Vorlage"""
+
+    def test_default_path_without_local_file(self):
+        from app.services.pdf_service import PDFService
+
+        with patch("pathlib.Path.exists", return_value=False):
+            service = PDFService()
+
+        assert service.config_path.name == "pdf_form_mappings.json"
+
+    def test_local_file_takes_precedence(self):
+        from app.services.pdf_service import PDFService
+
+        with patch("pathlib.Path.exists", return_value=True):
+            service = PDFService()
+
+        assert service.config_path.name == "pdf_form_mappings.local.json"
