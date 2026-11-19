@@ -19,7 +19,7 @@ from app.models.models import (
     MessageKind,
     User,
 )
-from app.schemas.schemas import AbsenceRevision
+from app.schemas.schemas import AbsenceRevision, LessonRevision
 from app.services.absence_notification_service import absence_notification_service
 from app.services.permission_service import permission_service
 
@@ -43,7 +43,11 @@ def _lesson_label(lesson: AffectedLesson) -> str:
     period = str(lesson.period)
     if lesson.end_period and lesson.end_period != lesson.period:
         period = f"{lesson.period}-{lesson.end_period}"
-    details = ", ".join(p for p in [lesson.subject, lesson.class_name] if p)
+    parts = [
+        cast(Optional[str], lesson.subject),
+        cast(Optional[str], lesson.class_name),
+    ]
+    details = ", ".join(p for p in parts if p)
     label = f"{lesson.date.strftime('%d.%m.%Y')}, Std. {period}"
     return f"{label} ({details})" if details else label
 
@@ -100,46 +104,12 @@ class AbsenceRevisionService:
                 detail="Not authorized to edit this absence",
             )
 
-        lessons_by_id = {lesson.id: lesson for lesson in absence.affected_lessons}
-        changes: List[str] = []
-
-        if "admin_notes" in revision.model_fields_set:
-            old_notes = cast(Optional[str], absence.admin_notes)
-            if (old_notes or None) != (revision.admin_notes or None):
-                absence.admin_notes = revision.admin_notes
-                changes.append(
-                    f"Bemerkungen: {_snippet(old_notes)} → "
-                    f"{_snippet(revision.admin_notes)}"
-                )
-
-        for item in revision.lessons:
-            lesson = lessons_by_id.get(item.id)
-            if lesson is None:
-                db.rollback()
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Lesson {item.id} not found",
-                )
-
-            label = _lesson_label(lesson)
-
-            if "notes" in item.model_fields_set:
-                old_notes = cast(Optional[str], lesson.notes)
-                if (old_notes or None) != (item.notes or None):
-                    lesson.notes = item.notes
-                    changes.append(
-                        f"{label}: Hinweis {_snippet(old_notes)} → "
-                        f"{_snippet(item.notes)}"
-                    )
-
-            if item.can_be_canceled is not None and bool(
-                lesson.can_be_canceled
-            ) != bool(item.can_be_canceled):
-                lesson.can_be_canceled = item.can_be_canceled
-                changes.append(
-                    f"{label}: Kann entfallen: "
-                    f"{'Ja' if item.can_be_canceled else 'Nein'}"
-                )
+        changes = self._apply_revision(absence, revision)
+        if changes is None:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found"
+            )
 
         if not changes:
             return absence
@@ -178,6 +148,65 @@ class AbsenceRevisionService:
             )
 
         return absence
+
+    def _apply_revision(
+        self, absence: Absence, revision: AbsenceRevision
+    ) -> Optional[List[str]]:
+        """
+        Applies the requested changes to the (not yet committed) absence
+
+        Args:
+            absence: Absence with affected_lessons loaded
+            revision: Requested changes
+
+        Returns:
+            Human-readable list of changes, or None if a lesson does not belong
+            to the absence
+        """
+        changes: List[str] = []
+
+        if "admin_notes" in revision.model_fields_set:
+            old_notes = cast(Optional[str], absence.admin_notes)
+            if (old_notes or None) != (revision.admin_notes or None):
+                absence.admin_notes = revision.admin_notes
+                changes.append(
+                    f"Bemerkungen: {_snippet(old_notes)} → "
+                    f"{_snippet(revision.admin_notes)}"
+                )
+
+        lessons_by_id = {lesson.id: lesson for lesson in absence.affected_lessons}
+        for item in revision.lessons:
+            lesson = lessons_by_id.get(item.id)
+            if lesson is None:
+                return None
+            changes.extend(self._apply_lesson_revision(lesson, item))
+
+        return changes
+
+    def _apply_lesson_revision(
+        self, lesson: AffectedLesson, item: LessonRevision
+    ) -> List[str]:
+        """Applies notes/cancel-flag changes to one lesson, returns change lines"""
+        changes: List[str] = []
+        label = _lesson_label(lesson)
+
+        if "notes" in item.model_fields_set:
+            old_notes = cast(Optional[str], lesson.notes)
+            if (old_notes or None) != (item.notes or None):
+                lesson.notes = item.notes
+                changes.append(
+                    f"{label}: Hinweis {_snippet(old_notes)} → {_snippet(item.notes)}"
+                )
+
+        if item.can_be_canceled is not None and bool(lesson.can_be_canceled) != bool(
+            item.can_be_canceled
+        ):
+            lesson.can_be_canceled = item.can_be_canceled
+            changes.append(
+                f"{label}: Kann entfallen: {'Ja' if item.can_be_canceled else 'Nein'}"
+            )
+
+        return changes
 
 
 # Singleton instance

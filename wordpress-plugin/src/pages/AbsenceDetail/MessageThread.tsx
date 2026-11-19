@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import api from '../../api/client';
@@ -40,18 +40,24 @@ const MessageThread: React.FC<MessageThreadProps> = ({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setMessages(await api.getMessages(absenceId));
-    } catch {
-      // Verlauf ist optional: bei Fehlern einfach nichts anzeigen
-      setMessages([]);
-    }
-  }, [absenceId]);
+  // Lokaler Zähler: erzwingt nach dem Senden ein erneutes Laden des Verlaufs
+  const [localVersion, setLocalVersion] = useState(0);
 
   useEffect(() => {
-    load();
-  }, [load, reloadKey]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const loaded = await api.getMessages(absenceId);
+        if (!cancelled) setMessages(loaded);
+      } catch {
+        // Verlauf ist optional: bei Fehlern einfach nichts anzeigen
+        if (!cancelled) setMessages([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [absenceId, reloadKey, localVersion]);
 
   const threadOpen = absenceStatus === 'submitted' || absenceStatus === 'approved';
   const isStaff = userRole === 'admin' || userRole === 'planner' || userRole === 'dept_head';
@@ -74,9 +80,9 @@ const MessageThread: React.FC<MessageThreadProps> = ({
     try {
       await api.postMessage(absenceId, body);
       setText('');
-      await load();
-    } catch (err: any) {
-      setError(err.message || 'Nachricht konnte nicht gesendet werden');
+      setLocalVersion(v => v + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Nachricht konnte nicht gesendet werden');
     } finally {
       setSending(false);
     }
