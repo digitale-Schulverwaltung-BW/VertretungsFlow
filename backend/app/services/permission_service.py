@@ -47,9 +47,14 @@ class PermissionService:
         if absence.status == AbsenceStatus.COMPLETED:
             return user.role in [UserRole.ADMIN, UserRole.PLANNER]
 
-        # Teachers can only edit their own absences
+        # Teachers can only edit their own absences, and only while they are
+        # still open (rejected absences are final: create a new one instead)
         if user.role == UserRole.TEACHER:
-            return bool(absence.teacher_id == user.id)
+            return bool(
+                absence.teacher_id == user.id
+                and absence.status
+                not in [AbsenceStatus.REJECTED, AbsenceStatus.COMPLETED]
+            )
 
         # Admins and Planners can edit all absences
         return user.role in [UserRole.ADMIN, UserRole.PLANNER]
@@ -101,6 +106,24 @@ class PermissionService:
             allowed_roles.append(UserRole.DEPARTMENT_HEAD)
 
         return user.role in allowed_roles
+
+    def can_use_message_thread(self, user: User, absence: Absence) -> bool:
+        """
+        Check if user may write to the message thread of an absence
+
+        The thread is only open while the absence is submitted or approved.
+        Completed and rejected absences are closed.
+
+        Args:
+            user: Current user
+            absence: Absence to check
+
+        Returns:
+            True if user may post messages, False otherwise
+        """
+        if absence.status not in [AbsenceStatus.SUBMITTED, AbsenceStatus.APPROVED]:
+            return False
+        return self.can_view_absence(user, absence)
 
     def can_delete_absence(self, user: User, absence: Absence) -> bool:
         """

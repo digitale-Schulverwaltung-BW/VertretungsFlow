@@ -1,6 +1,9 @@
 .PHONY: help up down restart rebuild frontend-restart
 
-COMPOSE = docker compose  # projektspezifisch anpassen, z.B. docker-compose -f docker-compose.prod.yml
+# Lokale Anpassungen (z.B. COMPOSE = docker compose -f docker-compose.prod.yml)
+# gehören in Makefile.local (nicht versioniert), damit "git pull" nicht blockiert.
+-include Makefile.local
+COMPOSE ?= docker compose
 
 help: ## Verfügbare Befehle anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'

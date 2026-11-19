@@ -143,6 +143,8 @@ AbsenzFlow/
 |-------|--------------|---------------------|
 | `backend/app/services/absence_service.py` | Absence CRUD Logic (323 LOC) | `create_absence()`, `approve_absence()`, `complete_absence()`, `delete_absence()` |
 | `backend/app/services/absence_notification_service.py` | Absence Notifications (117 LOC) | `send_submitted_notification()`, `send_approved_notification()`, `send_completed_notification()` |
+| `backend/app/services/absence_message_service.py` | Nachrichtenverlauf (Rückfrage der Planung/Abteilungsleitung, Antwort der Lehrkraft) | `list_messages()`, `post_message()` |
+| `backend/app/services/absence_revision_service.py` | Nachträgliche Änderung durch die Lehrkraft (Hinweise, "Kann entfallen", Bemerkungen; **nicht** Datum/Zeiten) | `revise_absence()` |
 | `backend/app/services/attachment_service.py` | File Management (235 LOC) | `validate_file()`, `save_file()`, `delete_file()`, `get_file_path()` |
 | `backend/app/services/permission_service.py` | Authorization (134 LOC) | `can_view_absence()`, `can_edit_absence()`, `can_approve_absence()`, `can_complete_absence()` |
 | `backend/app/services/pdf_service.py` | PDF Form Generation (364 LOC) | `get_available_forms()`, `generate_filled_pdf()` |
@@ -307,6 +309,13 @@ docker-compose exec backend env | grep WORDPRESS_PROXY_SECRET
 ```
 
 ## Häufige Aufgaben
+
+### Rückfragen und nachträgliche Änderungen
+
+- **Verlauf** (`absence_messages`, Migration `008_`): `inquiry` (Planung/Abteilungsleitung/Admin), `reply` (Lehrkraft, nur nach einer Rückfrage), `change` (automatisch). Offen nur bei Status `submitted`/`approved`, danach nur lesbar.
+- **Endpoints:** `GET/POST /absences/{id}/messages`, `PATCH /absences/{id}/details`.
+- **Änderungen durch die Lehrkraft:** nur bei `submitted`/`approved`. Ab `approved` wird ein `change`-Eintrag geschrieben und Abteilungsleitung, Planung und Admins werden per Mail informiert; vorher niemand. Datum/Zeiten sind bewusst nicht änderbar (neue Abwesenheit anlegen).
+- **Deployment:** Migration `008_add_absence_messages.sql` ausführen.
 
 ### Neues Feld zu Absences hinzufügen
 

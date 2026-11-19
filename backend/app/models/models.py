@@ -119,6 +119,12 @@ class Absence(Base):
     attachments = relationship(
         "AbsenceAttachment", back_populates="absence", cascade="all, delete-orphan"
     )
+    messages = relationship(
+        "AbsenceMessage",
+        back_populates="absence",
+        cascade="all, delete-orphan",
+        order_by="AbsenceMessage.created_at",
+    )
 
 
 class AffectedLesson(Base):
@@ -181,6 +187,36 @@ class AbsenceAttachment(Base):
 
     # Relationships
     absence = relationship("Absence", back_populates="attachments")
+
+
+class MessageKind(str, enum.Enum):
+    """Art eines Eintrags im Nachrichtenverlauf einer Abwesenheit"""
+
+    INQUIRY = "inquiry"  # Rückfrage von Planung/Abteilungsleitung
+    REPLY = "reply"  # Antwort der Lehrkraft
+    CHANGE = "change"  # Automatischer Eintrag: Lehrkraft hat nach Genehmigung geändert
+
+
+class AbsenceMessage(Base):
+    """
+    Nachrichtenverlauf zu einer Abwesenheit
+    Rückfragen, Antworten und nachträgliche Änderungen
+    """
+
+    __tablename__ = "absence_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    absence_id = Column(
+        Integer, ForeignKey("absences.id", ondelete="CASCADE"), nullable=False
+    )
+    author_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    kind: Mapped[MessageKind] = Column(Enum(MessageKind), nullable=False)
+    body = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    # Relationships
+    absence = relationship("Absence", back_populates="messages")
+    author = relationship("User", foreign_keys=[author_id])
 
 
 class Notification(Base):

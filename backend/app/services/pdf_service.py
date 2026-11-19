@@ -31,8 +31,12 @@ class PDFService:
     def __init__(self):
         """Initialize PDF service"""
         self.config: Optional[Dict[str, Any]] = None
+        config_dir = Path(__file__).parent.parent.parent / "config"
+        # Schulspezifische Anpassungen gehören in die (nicht versionierte) Datei
+        # pdf_form_mappings.local.json; sie ersetzt die mitgelieferte Vorlage.
+        local_path = config_dir / "pdf_form_mappings.local.json"
         self.config_path = (
-            Path(__file__).parent.parent.parent / "config" / "pdf_form_mappings.json"
+            local_path if local_path.exists() else config_dir / "pdf_form_mappings.json"
         )
         self.pdf_dir = Path(__file__).parent.parent.parent / "assets"
 

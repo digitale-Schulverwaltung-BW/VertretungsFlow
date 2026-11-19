@@ -4,7 +4,7 @@ Business logic for sending absence-related email notifications
 """
 
 import logging
-from typing import Optional, cast
+from typing import List, Optional, cast
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -188,6 +188,99 @@ class AbsenceNotificationService:
             logger.error(
                 f"Email notification error for rejected absence {absence.id}: {e}"
             )
+
+    async def send_inquiry_notification(
+        self, absence: Absence, author: User, message: str
+    ) -> None:
+        """
+        Sends email to the teacher when a planner/dept head asks a question
+
+        Args:
+            absence: Absence object (teacher relationship loaded)
+            author: User who asked the question
+            message: Text of the inquiry
+        """
+        try:
+            if not (absence.teacher and absence.teacher.email):
+                logger.warning("Cannot send inquiry email: teacher has no email")
+                return
+
+            success = await email_service.send_absence_inquiry_notification(
+                teacher_email=absence.teacher.email,
+                absence_id=absence.id,
+                author_name=author.full_name or author.username,
+                message=message,
+            )
+            if not success:
+                logger.warning(f"Inquiry email failed for absence {absence.id}")
+        except Exception as e:
+            logger.error(f"Email notification error for inquiry {absence.id}: {e}")
+
+    async def send_reply_notification(
+        self, absence: Absence, recipient_emails: List[str], message: str
+    ) -> None:
+        """
+        Sends email to the inquirers when the teacher replies
+
+        Args:
+            absence: Absence object (teacher relationship loaded)
+            recipient_emails: Emails of the people who asked
+            message: Text of the reply
+        """
+        try:
+            if not recipient_emails:
+                logger.info(f"No recipients for reply notification {absence.id}")
+                return
+
+            teacher = absence.teacher
+            success = await email_service.send_absence_reply_notification(
+                recipient_emails=recipient_emails,
+                absence_id=absence.id,
+                teacher_name=(
+                    (teacher.full_name or teacher.username) if teacher else "Lehrkraft"
+                ),
+                message=message,
+            )
+            if not success:
+                logger.warning(f"Reply email failed for absence {absence.id}")
+        except Exception as e:
+            logger.error(f"Email notification error for reply {absence.id}: {e}")
+
+    async def send_changed_notification(
+        self, absence: Absence, changes: str, db: Session
+    ) -> None:
+        """
+        Sends email to dept heads, planners and admins when the teacher changes
+        an already approved absence
+
+        Args:
+            absence: Absence object (teacher relationship loaded)
+            changes: Description of the changes (one per line)
+            db: Database session
+        """
+        try:
+            recipients = get_recipients_by_roles(
+                db, [UserRole.DEPARTMENT_HEAD, UserRole.PLANNER, UserRole.ADMIN]
+            )
+            # Doppelte Adressen vermeiden, Reihenfolge beibehalten
+            recipients = list(dict.fromkeys(recipients))
+            if not recipients:
+                logger.info(f"No recipients for changed notification {absence.id}")
+                return
+
+            teacher = absence.teacher
+            success = await email_service.send_absence_changed_notification(
+                recipient_emails=recipients,
+                absence_id=absence.id,
+                teacher_name=(
+                    (teacher.full_name or teacher.username) if teacher else "Lehrkraft"
+                ),
+                changes=changes,
+            )
+            if not success:
+                logger.warning(f"Changed email failed for absence {absence.id}")
+        except Exception as e:
+            logger.error(f"Email notification error for changed {absence.id}: {e}")
 
     async def send_deleted_notification(
         self, absence: Absence, current_user: User, db: Session

@@ -15,6 +15,9 @@ from app.utils.email_html_utils import (
     approved_planner_html,
     completed_html,
     rejected_html,
+    inquiry_html,
+    reply_html,
+    changed_html,
     deleted_html,
     deleted_teacher_html,
 )
@@ -311,6 +314,130 @@ VertretungsFlow System
             body,
             rejected_html(absence_id, rejector_name, feedback),
         )
+
+    async def send_absence_inquiry_notification(
+        self,
+        teacher_email: str,
+        absence_id: int,
+        author_name: str,
+        message: str,
+    ) -> bool:
+        """
+        Benachrichtigung der Lehrkraft über eine Rückfrage
+
+        Args:
+            teacher_email: E-Mail der Lehrkraft
+            absence_id: ID der Abwesenheit
+            author_name: Name der fragenden Person
+            message: Text der Rückfrage
+
+        Returns:
+            True wenn erfolgreich
+        """
+        absence_url = f"{settings.FRONTEND_URL}/#/absence/{absence_id}"
+        subject = f"Rückfrage zu Ihrer Abwesenheit #{absence_id}"
+        body = f"""
+Hallo,
+
+{author_name} hat eine Rückfrage zu Ihrer Abwesenheitsmeldung (ID: {absence_id}):
+
+{message}
+
+Antworten können Sie direkt in den Abwesenheitsdetails:
+{absence_url}
+
+Mit freundlichen Grüßen,
+VertretungsFlow System
+        """
+
+        return await self.send_email(
+            teacher_email,
+            subject,
+            body,
+            inquiry_html(absence_id, author_name, message, absence_url),
+        )
+
+    async def send_absence_reply_notification(
+        self,
+        recipient_emails: List[str],
+        absence_id: int,
+        teacher_name: str,
+        message: str,
+    ) -> bool:
+        """
+        Benachrichtigung der Fragenden über die Antwort der Lehrkraft
+
+        Args:
+            recipient_emails: E-Mails der Personen, die eine Rückfrage gestellt haben
+            absence_id: ID der Abwesenheit
+            teacher_name: Name der Lehrkraft
+            message: Text der Antwort
+
+        Returns:
+            True wenn alle Mails erfolgreich versendet wurden
+        """
+        absence_url = f"{settings.FRONTEND_URL}/#/absence/{absence_id}"
+        subject = f"Antwort zu Abwesenheit #{absence_id}"
+        body = f"""
+Hallo,
+
+{teacher_name} hat auf Ihre Rückfrage zu Abwesenheit #{absence_id} geantwortet:
+
+{message}
+
+Link: {absence_url}
+
+Mit freundlichen Grüßen,
+VertretungsFlow System
+        """
+        html = reply_html(absence_id, teacher_name, message, absence_url)
+
+        success = True
+        for email in recipient_emails:
+            if not await self.send_email(email, subject, body, html):
+                success = False
+        return success
+
+    async def send_absence_changed_notification(
+        self,
+        recipient_emails: List[str],
+        absence_id: int,
+        teacher_name: str,
+        changes: str,
+    ) -> bool:
+        """
+        Benachrichtigung über Änderungen an einer bereits genehmigten Abwesenheit
+
+        Args:
+            recipient_emails: E-Mails der zu informierenden Personen
+            absence_id: ID der Abwesenheit
+            teacher_name: Name der Lehrkraft, die geändert hat
+            changes: Beschreibung der Änderungen (eine pro Zeile)
+
+        Returns:
+            True wenn alle Mails erfolgreich versendet wurden
+        """
+        absence_url = f"{settings.FRONTEND_URL}/#/absence/{absence_id}"
+        subject = f"Abwesenheit #{absence_id} wurde geändert"
+        body = f"""
+Hallo,
+
+{teacher_name} hat die bereits genehmigte Abwesenheit #{absence_id} geändert:
+
+{changes}
+
+Link: {absence_url}
+
+Mit freundlichen Grüßen,
+VertretungsFlow System
+        """
+        html = changed_html(absence_id, teacher_name, changes, absence_url)
+
+        success = True
+        for email in recipient_emails:
+            if not await self.send_email(email, subject, body, html):
+                success = False
+        return success
 
     async def send_absence_deleted_notification(
         self,
