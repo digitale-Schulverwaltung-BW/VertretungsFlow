@@ -112,9 +112,16 @@ const PlannerView: React.FC<PlannerViewProps> = ({ user }) => {
     updateParams({ month: formatted });
   };
 
-  const handleAbsenceAction = (absence: Absence) => {
-    navigate(`/absence/${absence.id}`);
+  // Dashboard-Zustand (Kalender, Liste, Monat) an die Detailansicht durchreichen,
+  // damit "Zurück zum Dashboard" auch nach Vor/Zurück-Blättern dorthin zurückführt.
+  const openAbsence = (absence: Absence) => {
+    const query = searchParams.toString();
+    navigate(`/absence/${absence.id}`, {
+      state: { from: query ? `/?${query}` : '/' },
+    });
   };
+
+  const handleAbsenceAction = openAbsence;
 
   const handleDayClick = (date: Date, dayAbsences: Absence[]) => {
     setSelectedDate(date);
@@ -122,9 +129,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({ user }) => {
     setModalOpen(true);
   };
 
-  const handleAbsenceClick = (absence: Absence) => {
-    navigate(`/absence/${absence.id}`);
-  };
+  const handleAbsenceClick = openAbsence;
 
   const handleStatCardClick = (status: string, title: string) => {
     const filtered = absences.filter(a => a.status === status);

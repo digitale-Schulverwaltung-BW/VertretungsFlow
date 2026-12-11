@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import api from '../../api/client';
@@ -17,9 +17,19 @@ const MAX_FEEDBACK_LENGTH = 2000;
 // Unerledigt = noch Handlungsbedarf für die Vertretungsplanung
 const isOpen = (status: string) => status === 'submitted' || status === 'approved';
 
+// Rücksprungziel aus dem Navigations-State lesen (nur interne Dashboard-Pfade)
+const getDashboardPath = (state: unknown): string => {
+  const from = (state as { from?: unknown } | null)?.from;
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')
+    ? from
+    : '/';
+};
+
 const AbsenceDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const dashboardPath = getDashboardPath(location.state);
   const [absence, setAbsence] = useState<Absence | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -235,7 +245,7 @@ const AbsenceDetail: React.FC = () => {
 
   const goToIndex = (index: number) => {
     if (index >= 0 && index < allAbsences.length) {
-      navigate(`/absence/${allAbsences[index].id}`);
+      navigate(`/absence/${allAbsences[index].id}`, { state: { from: dashboardPath } });
     }
   };
 
@@ -253,7 +263,7 @@ const AbsenceDetail: React.FC = () => {
     try {
       await api.deleteAbsence(parseInt(id));
       // Navigate back to dashboard after successful deletion
-      navigate('/');
+      navigate(dashboardPath);
     } catch (err: any) {
       alert(err.message || 'Fehler beim Löschen der Abwesenheit');
       setActionLoading(false);
@@ -278,7 +288,7 @@ const AbsenceDetail: React.FC = () => {
           <p className="text-red-800">{error || 'Abwesenheit nicht gefunden'}</p>
         </div>
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate(dashboardPath)}
           className="mt-4 px-4 py-2 text-white-600 hover:text-white-800"
         >
           ← Zurück zum Dashboard
@@ -292,7 +302,7 @@ const AbsenceDetail: React.FC = () => {
       {/* Header */}
       <div className="mb-6">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate(dashboardPath)}
           className="text-white-600 hover:text-white-800 mb-4 flex items-center"
         >
           ← Zurück zum Dashboard
