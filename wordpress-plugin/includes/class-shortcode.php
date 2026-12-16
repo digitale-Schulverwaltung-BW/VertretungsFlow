@@ -36,31 +36,15 @@ class VertretungsFlow_Shortcode {
             return;
         }
         
-        // React und ReactDOM von CDN
-        wp_enqueue_script(
-            'react',
-            'https://unpkg.com/react@18/umd/react.production.min.js',
-            array(),
-            '18.0.0',
-            true
-        );
-        
-        wp_enqueue_script(
-            'react-dom',
-            'https://unpkg.com/react-dom@18/umd/react-dom.production.min.js',
-            array('react'),
-            '18.0.0',
-            true
-        );
-        
-        // VertretungsFlow React App
+        // VertretungsFlow React App (React/ReactDOM sind im Vite-Bundle enthalten,
+        // bewusst kein CDN: keine Drittanbieter-Requests aus Datenschutzgründen)
         $js_file = VERTRETUNGSFLOW_PLUGIN_DIR . 'build/index.js';
         $css_file = VERTRETUNGSFLOW_PLUGIN_DIR . 'build/index.css';
 
         wp_enqueue_script(
             'vertretungsflow-app',
             VERTRETUNGSFLOW_PLUGIN_URL . 'build/index.js',
-            array('react', 'react-dom'),
+            array(),
             VERTRETUNGSFLOW_VERSION . '-' . (file_exists($js_file) ? filemtime($js_file) : time()),
             true
         );
