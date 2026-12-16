@@ -9,14 +9,23 @@ from sqlalchemy.orm import Session
 from app.models.models import User, UserRole
 
 
-# Reason labels for emails (German)
+# Reason labels for emails (German). Ältere Datensätze mit "sick" erscheinen in Mails
+# bewusst neutral als "Abwesenheit": kein Gesundheitsdatum im Klartext.
 REASON_LABELS = {
-    "sick": "Krankheit",
     "training": "Fortbildung",
     "excursion": "Exkursion",
+    "exam": "Prüfung",
     "personal": "Privat",
+    "official": "Dienstlich",
     "other": "Sonstiges",
 }
+
+NEUTRAL_REASON_LABEL = "Abwesenheit"
+
+
+def reason_label(reason: str) -> str:
+    """Bezeichnung des Grundes für E-Mails; Unbekanntes (auch Altwerte) neutral."""
+    return REASON_LABELS.get(reason, NEUTRAL_REASON_LABEL)
 
 
 def get_recipients_by_roles(db: Session, roles: List[UserRole]) -> List[str]:

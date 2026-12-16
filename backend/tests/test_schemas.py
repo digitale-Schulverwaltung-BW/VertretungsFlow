@@ -33,6 +33,7 @@ from app.schemas.schemas import (
     AffectedLessonBase,
     AffectedLessonUpdate,
     AbsenceBase,
+    AbsenceResponse,
     AbsenceUpdate,
     FetchLessonsRequest,
     WebUntisLesson,
@@ -47,7 +48,7 @@ from app.schemas.schemas import (
 def make_absence(**overrides):
     """Minimal valid AbsenceBase data dict."""
     data = {
-        "reason": "sick",
+        "reason": "training",
         "start_date": "2026-02-11T08:00:00",
         "end_date": "2026-02-11T16:00:00",
         "start_period": 1,
@@ -179,8 +180,8 @@ class TestAbsenceBaseValidateExcursionClasses:
         assert absence.excursion_classes == "10A, 10B"
 
     def test_non_excursion_reason_does_not_require_classes(self):
-        # sick reason → excursion_classes may be None
-        absence = AbsenceBase(**make_absence(reason="sick", excursion_classes=None))
+        # training reason → excursion_classes may be None
+        absence = AbsenceBase(**make_absence(reason="training", excursion_classes=None))
         assert absence.excursion_classes is None
 
     def test_excursion_classes_html_is_stripped(self):
@@ -195,6 +196,32 @@ class TestAbsenceBaseValidateExcursionClasses:
 # ---------------------------------------------------------------------------
 # TestAbsenceBaseValidatePersonalReason
 # ---------------------------------------------------------------------------
+
+
+class TestReasonSick:
+    """"sick" wurde entfernt: VertretungsFlow ist für geplante Abwesenheiten da."""
+
+    def test_sick_rejected_on_create(self):
+        with pytest.raises(ValidationError):
+            AbsenceBase(**make_absence(reason="sick"))
+
+    def test_sick_rejected_on_update(self):
+        with pytest.raises(ValidationError):
+            AbsenceUpdate(reason="sick")
+
+    def test_unknown_reason_rejected_on_update(self):
+        with pytest.raises(ValidationError):
+            AbsenceUpdate(reason="vacation")
+
+    def test_update_without_reason_accepted(self):
+        assert AbsenceUpdate().reason is None
+
+    def test_legacy_sick_still_readable_in_response(self):
+        assert AbsenceResponse.validate_reason("sick") == "sick"
+
+    def test_response_rejects_unknown_reason(self):
+        with pytest.raises(ValueError):
+            AbsenceResponse.validate_reason("vacation")
 
 
 class TestAbsenceBaseValidatePersonalReason:
@@ -213,8 +240,8 @@ class TestAbsenceBaseValidatePersonalReason:
         )
         assert absence.personal_reason == "Persönlicher Grund"
 
-    def test_sick_reason_does_not_require_personal_reason(self):
-        absence = AbsenceBase(**make_absence(reason="sick", personal_reason=None))
+    def test_training_reason_does_not_require_personal_reason(self):
+        absence = AbsenceBase(**make_absence(reason="training", personal_reason=None))
         assert absence.personal_reason is None
 
     def test_personal_reason_sanitized(self):
@@ -306,7 +333,7 @@ class TestAbsenceBaseParseDate:
     def test_date_only_string_gets_time_appended(self):
         """Plain date string (no T) triggers the normalization branch (line 173)"""
         absence = AbsenceBase(
-            reason="sick",
+            reason="training",
             start_date="2026-03-01",
             end_date="2026-03-01",
             start_period=1,

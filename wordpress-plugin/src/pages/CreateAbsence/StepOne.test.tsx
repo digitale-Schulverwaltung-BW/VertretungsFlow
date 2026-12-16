@@ -97,9 +97,9 @@ describe('StepOne - Absence Wizard Step 1', () => {
       render(<StepOne onNext={mockOnNext} />)
 
       const reasonSelect = screen.getByLabelText(/Grund/i)
-      await user.selectOptions(reasonSelect, 'sick')
+      await user.selectOptions(reasonSelect, 'training')
 
-      expect((reasonSelect as HTMLSelectElement).value).toBe('sick')
+      expect((reasonSelect as HTMLSelectElement).value).toBe('training')
     })
 
     it('displays all absence reason options', () => {
@@ -109,7 +109,7 @@ describe('StepOne - Absence Wizard Step 1', () => {
       const options = Array.from(reasonSelect.options).map((opt) => opt.value)
 
       expect(options).toContain('undefined')
-      expect(options).toContain('sick')
+      expect(options).not.toContain('sick')
       expect(options).toContain('training')
       expect(options).toContain('excursion')
       expect(options).toContain('personal')
@@ -137,7 +137,7 @@ describe('StepOne - Absence Wizard Step 1', () => {
       await user.selectOptions(reasonSelect, 'excursion')
       expect(screen.getByLabelText(/Klasse\(n\)/i)).toBeInTheDocument()
 
-      await user.selectOptions(reasonSelect, 'sick')
+      await user.selectOptions(reasonSelect, 'personal')
       expect(screen.queryByLabelText(/Klasse\(n\)/i)).not.toBeInTheDocument()
     })
 
@@ -186,7 +186,7 @@ describe('StepOne - Absence Wizard Step 1', () => {
       await user.selectOptions(reasonSelect, 'personal')
       expect(screen.getByLabelText(/Begründung/i)).toBeInTheDocument()
 
-      await user.selectOptions(reasonSelect, 'sick')
+      await user.selectOptions(reasonSelect, 'excursion')
       expect(screen.queryByLabelText(/Begründung/i)).not.toBeInTheDocument()
     })
 
@@ -332,15 +332,15 @@ describe('StepOne - Absence Wizard Step 1', () => {
 
       // Select a reason
       const reasonSelect = screen.getByLabelText(/Grund/i)
-      await user.selectOptions(reasonSelect, 'sick')
+      await user.selectOptions(reasonSelect, 'training')
 
       // Reason is now selected, but still missing date
-      expect((reasonSelect as HTMLSelectElement).value).toBe('sick')
+      expect((reasonSelect as HTMLSelectElement).value).toBe('training')
     })
   })
 
   describe('Form Submission', () => {
-    it('calls onNext with correct data for sick leave', async () => {
+    it('calls onNext with correct data for training', async () => {
       const user = userEvent.setup()
       render(<StepOne onNext={mockOnNext} />)
 
@@ -348,14 +348,15 @@ describe('StepOne - Absence Wizard Step 1', () => {
       const startLessonSelect = screen.getByLabelText(/ab Stunde/i)
       const endLessonSelect = screen.getByLabelText(/bis Stunde/i)
 
-      await user.selectOptions(reasonSelect, 'sick')
+      await user.selectOptions(reasonSelect, 'training')
+      await user.type(screen.getByPlaceholderText(/LFB-online-Nr/i), 'LFB 123')
       await user.selectOptions(startLessonSelect, '2')
       await user.selectOptions(endLessonSelect, '6')
 
       const submitButton = screen.getByRole('button', { name: /Weiter/i })
       await user.click(submitButton)
 
-      // For sick leave without date selection, it should show validation error
+      // For training without date selection, it should show validation error
       expect(screen.getByText(/Bitte wählen Sie einen Datumszeitraum aus/i)).toBeInTheDocument()
     })
 
@@ -386,7 +387,8 @@ describe('StepOne - Absence Wizard Step 1', () => {
 
       // Then select a reason
       const reasonSelect = screen.getByLabelText(/Grund/i)
-      await user.selectOptions(reasonSelect, 'sick')
+      await user.selectOptions(reasonSelect, 'training')
+      await user.type(screen.getByPlaceholderText(/LFB-online-Nr/i), 'LFB 123')
 
       // Submit again (will still have errors due to missing dates)
       await user.click(submitButton)

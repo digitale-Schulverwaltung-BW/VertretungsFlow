@@ -68,7 +68,7 @@ const mockAbsence: Absence = {
   id: 1,
   teacher_id: 1,
   teacher: mockTeacher,
-  reason: 'sick',
+  reason: 'training',
   start_date: '2024-02-15',
   end_date: '2024-02-15',
   start_period: 1,

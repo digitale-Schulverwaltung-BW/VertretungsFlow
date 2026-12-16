@@ -163,7 +163,7 @@ backend/tests/
 - `get_recipients_by_roles()` - DB Query für Email Recipients
 
 **Test-Coverage:**
-- ✅ All reason labels present (sick, training, excursion, personal, other)
+- ✅ All reason labels present (training, excursion, exam, personal, official, other); no "sick" (planned absences only), legacy "sick" neutral in mails
 - ✅ DB filtering: Active users only, Non-null emails
 - ✅ Multiple roles selection
 - ✅ Empty results handling

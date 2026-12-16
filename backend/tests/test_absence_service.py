@@ -116,7 +116,7 @@ def absence_data():
     data.end_date = datetime(2026, 2, 10)
     data.start_period = 1
     data.end_period = 4
-    data.reason = "sick"
+    data.reason = "training"
     data.excursion_classes = None
     data.personal_reason = None
     data.admin_notes = None

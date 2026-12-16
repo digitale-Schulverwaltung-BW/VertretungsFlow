@@ -5,7 +5,6 @@ export const ABSENCE_REASONS: Array<{ value: AbsenceReason; label: string }> = [
   { value: 'training', label: 'Fortbildung' },
   { value: 'exam', label: 'Prüfung' },
   { value: 'excursion', label: 'Exkursion' },
-  { value: 'sick', label: 'Krank' },
   { value: 'personal', label: 'Privat' },
   { value: 'official', label: 'Dienstlich' },
   { value: 'other', label: 'Sonstiges' },
@@ -16,7 +15,8 @@ export const ABSENCE_REASONS: Array<{ value: AbsenceReason; label: string }> = [
  */
 export const getAbsenceReasonLabel = (reason: string): string => {
   const found = ABSENCE_REASONS.find(r => r.value === reason);
-  return found ? found.label : reason;
+  // Unbekannte Werte (z. B. das entfernte 'sick' in älteren Datensätzen) neutral anzeigen
+  return found ? found.label : 'Abwesenheit';
 };
 
 /**
@@ -59,7 +59,6 @@ export const PDF_FORMS: Record<AbsenceReason, PDFFormInfo[]> = {
     }
   ],
   personal: [],
-  sick: [],
   undefined: []
 };
 

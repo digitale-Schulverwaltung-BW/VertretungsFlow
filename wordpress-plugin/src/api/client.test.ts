@@ -170,7 +170,7 @@ describe('APIClient (Integration Tests)', () => {
       const absence: Absence = {
         id: 1,
         teacher_id: 1,
-        reason: 'sick',
+        reason: 'training',
         start_date: '2024-01-15',
         end_date: '2024-01-15',
         start_period: 1,
@@ -180,7 +180,7 @@ describe('APIClient (Integration Tests)', () => {
       }
 
       expect(absence.id).toBe(1)
-      expect(absence.reason).toBe('sick')
+      expect(absence.reason).toBe('training')
       expect(absence.status).toBe('submitted')
       expect(Array.isArray(absence.affected_lessons)).toBe(true)
     })

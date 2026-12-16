@@ -11,7 +11,7 @@ Dieses Dokument hilft Claude (und anderen Entwicklern) beim Arbeiten mit dem Ver
 - **Docker-Compose** für Deployment
 
 ### Hauptfunktionen
-- Lehrkräfte melden Abwesenheiten (Krankheit, Fortbildung, Exkursion, etc.)
+- Lehrkräfte melden geplante Abwesenheiten (Fortbildung, Prüfung, Exkursion, etc.). Krankmeldungen gehören bewusst nicht hinein (Gesundheitsdaten, Art. 9 DSGVO); ältere Datensätze mit `sick` bleiben lesbar, bis sie gelöscht werden.
 - Automatischer Import von Stunden aus WebUntis
 - Workflow: Eingereicht → Genehmigt (Abteilungsleitung) → Erledigt (Vertretungsplaner)
 - File-Uploads für Nachweise (Arztbescheinigungen, Einladungen, etc.)

@@ -7,7 +7,7 @@ import type { Absence } from '../../types'
 const mockAbsence: Absence = {
   id: 1,
   teacher_id: 1,
-  reason: 'sick',
+  reason: 'exam',
   start_date: '2024-01-15',
   end_date: '2024-01-15',
   start_period: 1,
@@ -54,7 +54,7 @@ describe('AbsenceTable', () => {
 
     // Component renders both card and table view simultaneously
     expect(screen.getAllByText('Test Teacher').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Krank').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Prüfung').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Eingereicht').length).toBeGreaterThan(0)
     expect(screen.getAllByText('2').length).toBeGreaterThan(0)
     // Table uses hyphen separator, card uses em-dash – check table cell specifically
@@ -127,8 +127,15 @@ describe('AbsenceTable', () => {
 
     expect(screen.getAllByText('Test Teacher').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Another Teacher').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Krank').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Prüfung').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Fortbildung').length).toBeGreaterThan(0)
+  })
+
+  it('shows the removed legacy reason sick neutrally', () => {
+    render(<AbsenceTable absences={[{ ...mockAbsence, reason: 'sick' as never }]} />)
+
+    expect(screen.getAllByText('Abwesenheit').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Krank')).not.toBeInTheDocument()
   })
 
   it('handles absence with no affected lessons', () => {

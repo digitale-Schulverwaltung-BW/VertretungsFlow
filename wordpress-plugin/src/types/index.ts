@@ -11,7 +11,6 @@ export type AbsenceReason =
   | 'training'    // Fortbildung
   | 'exam'        // Prüfung
   | 'excursion'   // Exkursion
-  | 'sick'        // Krank
   | 'personal'    // Privat
   | 'official'    // Dienstlich
   | 'other';      // Sonstiges

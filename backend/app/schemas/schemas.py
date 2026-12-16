@@ -10,8 +10,9 @@ from app.models.models import UserRole, AbsenceStatus, MessageKind
 
 # ============ Security: Allowed Absence Reasons ============
 
+# "sick" ist bewusst nicht dabei: VertretungsFlow ist für geplante Abwesenheiten da.
+# Krankmeldungen (Gesundheitsdaten, Art. 9 DSGVO) laufen über den Dienstweg.
 ALLOWED_REASONS = {
-    "sick",
     "training",
     "excursion",
     "personal",
@@ -19,6 +20,16 @@ ALLOWED_REASONS = {
     "official",
     "exam",
 }
+
+# Gründe, die ältere Datensätze noch tragen können (bis zur automatischen Löschung).
+# Nur lesbar, nicht neu anlegbar.
+LEGACY_REASONS = {"sick"}
+
+
+def _check_reason(v: str, allowed: set) -> str:
+    if v not in allowed:
+        raise ValueError(f"Invalid reason '{v}'. Must be one of: {', '.join(sorted(ALLOWED_REASONS))}")
+    return v
 
 
 # ============ Security: Text Sanitization ============
@@ -179,11 +190,7 @@ class AbsenceBase(BaseModel):
     @classmethod
     def validate_reason(cls, v):
         """Security: Only allow known absence reasons to prevent conditional validator bypass"""
-        if v not in ALLOWED_REASONS:
-            raise ValueError(
-                f"Invalid reason '{v}'. Must be one of: {', '.join(sorted(ALLOWED_REASONS))}"
-            )
-        return v
+        return _check_reason(v, ALLOWED_REASONS)
 
     @field_validator("start_date", "end_date", mode="before")
     @classmethod
@@ -379,6 +386,12 @@ class AbsenceResponse(AbsenceBase):
     class Config:
         from_attributes = True
 
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, v):
+        """Ältere Datensätze mit inzwischen entfernten Gründen bleiben lesbar."""
+        return _check_reason(v, ALLOWED_REASONS | LEGACY_REASONS)
+
 
 class AbsenceUpdate(BaseModel):
     """Absence Update Schema"""
@@ -388,6 +401,12 @@ class AbsenceUpdate(BaseModel):
     end_date: Optional[datetime] = None
     start_period: Optional[int] = Field(None, ge=1, le=16)  # Max 16 Stunden pro Tag
     end_period: Optional[int] = Field(None, ge=1, le=16)  # Max 16 Stunden pro Tag
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, v):
+        """Security: Only allow known absence reasons"""
+        return v if v is None else _check_reason(v, ALLOWED_REASONS)
 
     @field_validator("start_date", "end_date", mode="before")
     @classmethod

@@ -36,7 +36,7 @@ def mock_absence():
 
     absence = Mock()
     absence.id = 42
-    absence.reason = "sick"
+    absence.reason = "training"
     absence.start_date = datetime(2026, 2, 10)
     absence.end_date = datetime(2026, 2, 12)
     absence.teacher = teacher

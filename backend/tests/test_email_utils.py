@@ -8,7 +8,8 @@ from unittest.mock import Mock
 import pytest
 
 from app.models.models import UserRole
-from app.utils.email_utils import REASON_LABELS, get_recipients_by_roles
+from app.schemas.schemas import ALLOWED_REASONS
+from app.utils.email_utils import REASON_LABELS, get_recipients_by_roles, reason_label
 
 
 # ============================================================================
@@ -21,12 +22,23 @@ class TestReasonLabels:
 
     def test_all_reasons_present(self):
         """Test that all expected absence reasons have labels"""
-        expected_reasons = ["sick", "training", "excursion", "personal", "other"]
+        expected_reasons = ["training", "excursion", "exam", "personal", "official", "other"]
         assert set(REASON_LABELS.keys()) == set(expected_reasons)
 
-    def test_sick_label(self):
-        """Test sick reason label"""
-        assert REASON_LABELS["sick"] == "Krankheit"
+    def test_labels_cover_all_allowed_reasons(self):
+        """Every reason a teacher can choose has a mail label"""
+        assert set(REASON_LABELS.keys()) == ALLOWED_REASONS
+
+    def test_sick_is_not_a_reason(self):
+        """Krankmeldungen gehören nicht in VertretungsFlow"""
+        assert "sick" not in REASON_LABELS
+
+    def test_legacy_sick_is_neutral_in_mails(self):
+        """Ältere Datensätze mit "sick" zeigen in Mails kein Gesundheitsdatum"""
+        assert reason_label("sick") == "Abwesenheit"
+
+    def test_reason_label_known(self):
+        assert reason_label("exam") == "Prüfung"
 
     def test_training_label(self):
         """Test training reason label"""
@@ -46,7 +58,7 @@ class TestReasonLabels:
 
     def test_labels_are_german(self):
         """Test that all labels are in German"""
-        german_labels = ["Krankheit", "Fortbildung", "Exkursion", "Privat", "Sonstiges"]
+        german_labels = ["Fortbildung", "Exkursion", "Prüfung", "Privat", "Dienstlich", "Sonstiges"]
         assert set(REASON_LABELS.values()) == set(german_labels)
 
 
