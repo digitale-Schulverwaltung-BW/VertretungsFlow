@@ -199,7 +199,7 @@ class TestAbsenceBaseValidateExcursionClasses:
 
 
 class TestReasonSick:
-    """"sick" wurde entfernt: VertretungsFlow ist für geplante Abwesenheiten da."""
+    """ "sick" wurde entfernt: VertretungsFlow ist für geplante Abwesenheiten da."""
 
     def test_sick_rejected_on_create(self):
         with pytest.raises(ValidationError):

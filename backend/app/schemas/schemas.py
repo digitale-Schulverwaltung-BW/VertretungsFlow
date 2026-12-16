@@ -28,7 +28,9 @@ LEGACY_REASONS = {"sick"}
 
 def _check_reason(v: str, allowed: set) -> str:
     if v not in allowed:
-        raise ValueError(f"Invalid reason '{v}'. Must be one of: {', '.join(sorted(ALLOWED_REASONS))}")
+        raise ValueError(
+            f"Invalid reason '{v}'. Must be one of: {', '.join(sorted(ALLOWED_REASONS))}"
+        )
     return v
 
 
@@ -399,8 +401,8 @@ class AbsenceUpdate(BaseModel):
     reason: Optional[str] = None
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
-    start_period: Optional[int] = Field(None, ge=1, le=16)  # Max 16 Stunden pro Tag
-    end_period: Optional[int] = Field(None, ge=1, le=16)  # Max 16 Stunden pro Tag
+    start_period: Optional[int] = Field(default=None, ge=1, le=16)  # Max 16 Stunden
+    end_period: Optional[int] = Field(default=None, ge=1, le=16)  # Max 16 Stunden
 
     @field_validator("reason")
     @classmethod

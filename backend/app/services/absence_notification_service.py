@@ -10,7 +10,10 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.models import Absence, AbsenceStatus, User, UserRole
 from app.services.email_service import email_service
-from app.utils.email_utils import get_recipients_by_roles, reason_label as label_for_reason
+from app.utils.email_utils import (
+    get_recipients_by_roles,
+    reason_label as label_for_reason,
+)
 
 logger = logging.getLogger(__name__)
 

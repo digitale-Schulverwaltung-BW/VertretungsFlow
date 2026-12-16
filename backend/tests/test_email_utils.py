@@ -22,7 +22,14 @@ class TestReasonLabels:
 
     def test_all_reasons_present(self):
         """Test that all expected absence reasons have labels"""
-        expected_reasons = ["training", "excursion", "exam", "personal", "official", "other"]
+        expected_reasons = [
+            "training",
+            "excursion",
+            "exam",
+            "personal",
+            "official",
+            "other",
+        ]
         assert set(REASON_LABELS.keys()) == set(expected_reasons)
 
     def test_labels_cover_all_allowed_reasons(self):
@@ -58,7 +65,14 @@ class TestReasonLabels:
 
     def test_labels_are_german(self):
         """Test that all labels are in German"""
-        german_labels = ["Fortbildung", "Exkursion", "Prüfung", "Privat", "Dienstlich", "Sonstiges"]
+        german_labels = [
+            "Fortbildung",
+            "Exkursion",
+            "Prüfung",
+            "Privat",
+            "Dienstlich",
+            "Sonstiges",
+        ]
         assert set(REASON_LABELS.values()) == set(german_labels)
 
 
