@@ -87,6 +87,7 @@ def make_mock_user(role=UserRole.TEACHER, is_active=True):
     user.role = role
     user.webuntis_teacher_code = "MUS"
     user.is_active = is_active
+    user.last_seen_at = None
     return user
 
 
@@ -177,7 +178,7 @@ class TestUpdateWordpressUserFields:
         assert details == {}
 
     def test_email_change_detected(self):
-        """Geänderte E-Mail → needs_update=True, alte+neue E-Mail in details"""
+        """Geänderte E-Mail → needs_update=True, details ohne die Adressen"""
         user = self._make_user()
         needs_update, details = _update_wordpress_user_fields(
             user,
@@ -189,8 +190,9 @@ class TestUpdateWordpressUserFields:
             webuntis_code="MUS",
         )
         assert needs_update is True
-        assert details["old_email"] == "max@schule.de"
-        assert details["new_email"] == "neu@schule.de"
+        assert details["email_changed"] is True
+        assert "max@schule.de" not in str(details)
+        assert "neu@schule.de" not in str(details)
         assert user.email == "neu@schule.de"
 
     def test_role_change_detected(self):
@@ -223,8 +225,8 @@ class TestUpdateWordpressUserFields:
             webuntis_code="MUS",
         )
         assert needs_update is True
-        assert "old_name" in details
-        assert "new_name" in details
+        assert details["name_changed"] is True
+        assert "Dr. Max Mustermann" not in str(details)
 
     def test_webuntis_code_change_detected(self):
         """Geändertes WebUntis-Kürzel → needs_update=True, User wird aktualisiert"""
@@ -286,7 +288,7 @@ class TestUpdateWordpressUserFields:
             webuntis_code="MUS",
         )
         assert needs_update is True
-        assert "old_email" in details
+        assert details["email_changed"] is True
         assert "old_role" in details
 
 

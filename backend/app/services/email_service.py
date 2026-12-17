@@ -94,7 +94,8 @@ class EmailService:
             # Port 25 oder andere ohne TLS: keine zusätzlichen Parameter
 
             await aiosmtplib.send(message, **smtp_kwargs)
-            logger.info(f"✓ Email sent successfully to {to}: {subject}")
+            # Weder Empfänger noch Betreff (enthält ggf. Namen) protokollieren
+            logger.info("✓ Email sent successfully")
 
             return True
 
@@ -111,11 +112,11 @@ class EmailService:
             logger.debug(f"Connection error details: {e}", exc_info=True)
             return False
         except aiosmtplib.SMTPException as e:
-            logger.error(f"SMTP error sending email to {to}: {type(e).__name__}")
+            logger.error(f"SMTP error sending email: {type(e).__name__}")
             logger.debug(f"SMTP error details: {e}", exc_info=True)
             return False
         except Exception as e:
-            logger.error(f"Unexpected error sending email to {to}: {type(e).__name__}")
+            logger.error(f"Unexpected error sending email: {type(e).__name__}")
             logger.debug(f"Unexpected error details: {e}", exc_info=True)
             return False
 
@@ -126,7 +127,6 @@ class EmailService:
         dept_head_emails: List[str],
         planner_emails: List[str],
         absence_id: int,
-        reason: str,
         start_date: str,
         end_date: str,
     ) -> bool:
@@ -139,7 +139,6 @@ class EmailService:
             dept_head_emails: E-Mails der Abteilungsleiter
             planner_emails: E-Mails der Vertretungsplaner
             absence_id: ID der Abwesenheit
-            reason: Grund
             start_date: Startdatum
             end_date: Enddatum
 
@@ -152,7 +151,6 @@ Hallo,
 
 {teacher_name} hat eine neue Abwesenheit gemeldet:
 
-Grund: {reason}
 Von: {start_date}
 Bis: {end_date}
 
@@ -166,7 +164,6 @@ VertretungsFlow System
 
         html_body = submitted_html(
             teacher_name,
-            reason,
             start_date,
             end_date,
             f"{settings.FRONTEND_URL}/#/absence/{absence_id}",
@@ -445,7 +442,6 @@ VertretungsFlow System
         deleted_by_name: str,
         admin_emails: List[str],
         absence_id: int,
-        reason: str,
         start_date: str,
         end_date: str,
         teacher_email: Optional[str] = None,
@@ -458,7 +454,6 @@ VertretungsFlow System
             deleted_by_name: Name der Person, die gelöscht hat
             admin_emails: E-Mails der Admins (immer benachrichtigt)
             absence_id: ID der gelöschten Abwesenheit
-            reason: Grund
             start_date: Startdatum
             end_date: Enddatum
             teacher_email: E-Mail der Lehrkraft (nur wenn Abwesenheit in Zukunft & nicht genehmigt)
@@ -475,7 +470,6 @@ VertretungsFlow System
 {deleted_by_name} hat die Abwesenheitsmeldung von {teacher_name} gelöscht:
 
 Abwesenheits-ID: {absence_id}
-Grund: {reason}
 Von: {start_date}
 Bis: {end_date}
 
@@ -485,7 +479,7 @@ Mit freundlichen Grüßen,
 VertretungsFlow System"""
 
         admin_html = deleted_html(
-            teacher_name, reason, start_date, end_date, absence_id, deleted_by_name
+            teacher_name, start_date, end_date, absence_id, deleted_by_name
         )
         for email in admin_emails:
             result = await self.send_email(email, admin_subject, admin_body, admin_html)
@@ -500,7 +494,6 @@ VertretungsFlow System"""
 Ihre Abwesenheitsmeldung wurde von {deleted_by_name} aus dem System entfernt:
 
 Abwesenheits-ID: {absence_id}
-Grund: {reason}
 Von: {start_date}
 Bis: {end_date}
 
@@ -510,7 +503,7 @@ Mit freundlichen Grüßen,
 VertretungsFlow System"""
 
             teacher_html = deleted_teacher_html(
-                teacher_name, reason, start_date, end_date, absence_id, deleted_by_name
+                teacher_name, start_date, end_date, absence_id, deleted_by_name
             )
             result = await self.send_email(
                 teacher_email, teacher_subject, teacher_body, teacher_html

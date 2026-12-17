@@ -60,6 +60,7 @@ def run_cleanup_task():
     """Background task to clean up old absences"""
     from app.core.database import SessionLocal
     from app.services.absence_service import absence_service
+    from app.services.user_cleanup_service import user_cleanup_service
 
     if not settings.ABSENCE_AUTO_DELETE_ENABLED:
         logger.info("Absence auto-deletion is disabled")
@@ -75,6 +76,10 @@ def run_cleanup_task():
             db=db, retention_days=settings.ABSENCE_RETENTION_DAYS
         )
         logger.info(f"Cleanup result: {result}")
+        user_result = user_cleanup_service.cleanup_inactive_users(
+            db=db, retention_days=settings.ABSENCE_RETENTION_DAYS
+        )
+        logger.info(f"User cleanup result: {user_result}")
     except Exception as e:
         logger.error(f"Cleanup task failed: {e}")
     finally:
@@ -200,6 +205,15 @@ async def startup_event():
     except Exception as e:
         logger.error(f"Database connection failed: {e}")
         raise
+
+    # Apply pending database migrations (backend/migrations/*.sql)
+    if settings.AUTO_MIGRATE:
+        from app.core.database import engine
+        from app.core.migrations import run_migrations
+
+        run_migrations(engine)
+    else:
+        logger.info("Automatic migrations disabled (AUTO_MIGRATE=false)")
 
     # Setup scheduled cleanup task
     if settings.ABSENCE_AUTO_DELETE_ENABLED:

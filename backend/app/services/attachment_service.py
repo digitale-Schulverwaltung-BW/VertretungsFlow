@@ -95,9 +95,7 @@ class AttachmentService:
 
         # Validate file extension is in whitelist
         if file_ext not in allowed_extensions:
-            logger.warning(
-                f"File extension not allowed: {file_ext} (filename: {file.filename})"
-            )
+            logger.warning(f"File extension not allowed: {file_ext}")
             raise HTTPException(
                 status_code=400,
                 detail=f"File extension '{file_ext}' not allowed. Allowed: {', '.join(sorted(allowed_extensions))}",
@@ -156,9 +154,7 @@ class AttachmentService:
         async with aiofiles.open(file_path, "wb") as f:
             await f.write(file_content)
 
-        logger.info(
-            f"File uploaded: {file.filename} -> {stored_filename} ({len(file_content)} bytes)"
-        )
+        logger.info(f"File uploaded: {stored_filename} ({len(file_content)} bytes)")
 
         return SavedFile(
             file_path=file_path,

@@ -83,6 +83,23 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     return encoded_jwt
 
 
+def _touch_last_seen(user: User, db: Session) -> None:
+    """
+    Merkt sich die letzte Anmeldung eines Benutzers (höchstens einmal pro Tag)
+
+    Grundlage für das automatische Löschen inaktiver Benutzer. Pro Tag nur ein
+    Schreibzugriff, damit nicht jeder Request die Datenbank beschreibt.
+
+    Args:
+        user: Angemeldeter Benutzer
+        db: Database Session
+    """
+    now = datetime.utcnow()
+    if user.last_seen_at is None or user.last_seen_at.date() < now.date():
+        user.last_seen_at = now
+        db.commit()
+
+
 async def get_current_user(
     token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
 ) -> User:
@@ -124,6 +141,7 @@ async def get_current_user(
     if user is None:
         raise credentials_exception
 
+    _touch_last_seen(user, db)
     return user
 
 
@@ -230,7 +248,6 @@ def _create_wordpress_user(
         resource_id=user.id,
         details={
             "username": username,
-            "email": email,
             "role": role.value,
             "webuntis_code": webuntis_code,
             "source": "wordpress_proxy",
@@ -273,14 +290,13 @@ def _update_wordpress_user_fields(
     update_details = {}
 
     if user.email != email:
-        update_details["old_email"] = user.email
-        update_details["new_email"] = email
+        # Nur die Tatsache protokollieren, nicht die Adressen selbst
+        update_details["email_changed"] = True
         user.email = email
         needs_update = True
 
     if user.full_name != full_name:
-        update_details["old_name"] = user.full_name
-        update_details["new_name"] = full_name
+        update_details["name_changed"] = True
         user.full_name = full_name
         needs_update = True
 
@@ -343,7 +359,6 @@ def _create_ldap_user(
         resource_id=user.id,
         details={
             "username": username,
-            "email": ldap_info.get("email"),
             "role": UserRole.TEACHER.value,
             "source": "ldap",
         },
@@ -424,6 +439,7 @@ async def get_wordpress_proxy_user(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Inactive user"
         )
 
+    _touch_last_seen(user, db)
     return user
 
 

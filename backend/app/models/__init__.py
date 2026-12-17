@@ -8,7 +8,6 @@ from app.models.models import (
     Absence,
     AbsenceStatus,
     AffectedLesson,
-    Notification,
     AbsenceAttachment,
     WebUntisCache,
 )
@@ -19,7 +18,6 @@ __all__ = [
     "Absence",
     "AbsenceStatus",
     "AffectedLesson",
-    "Notification",
     "AbsenceAttachment",
     "WebUntisCache",
 ]

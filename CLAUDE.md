@@ -86,7 +86,7 @@ AbsenzFlow/
 │   │   │   ├── webuntis_service.py              # WebUntis API Integration
 │   │   │   └── ldap_service.py                  # LDAP Authentication (optional)
 │   │   ├── utils/             # Helper Functions (neu seit 2026-02-03)
-│   │   │   ├── email_utils.py       # get_recipients_by_roles, REASON_LABELS
+│   │   │   ├── email_utils.py       # get_recipients_by_roles
 │   │   │   ├── time_format_utils.py # WebUntis time formatting (126 LOC)
 │   │   │   ├── absence_utils.py     # Absence validation/filtering (99 LOC)
 │   │   │   └── __init__.py
@@ -98,7 +98,7 @@ AbsenzFlow/
 │   │   │   └── models.py      # SQLAlchemy ORM Models
 │   │   └── schemas/
 │   │       └── schemas.py     # Pydantic Request/Response Schemas
-│   ├── migrations/            # SQL Migrations (manuell)
+│   ├── migrations/            # SQL Migrations (laufen beim Start automatisch)
 │   ├── uploads/               # File Uploads (gemountet, in .gitignore)
 │   └── requirements-base.txt  # Python Dependencies
 │
@@ -145,6 +145,7 @@ AbsenzFlow/
 | `backend/app/services/absence_notification_service.py` | Absence Notifications (117 LOC) | `send_submitted_notification()`, `send_approved_notification()`, `send_completed_notification()` |
 | `backend/app/services/absence_message_service.py` | Nachrichtenverlauf (Rückfrage der Planung/Abteilungsleitung, Antwort der Lehrkraft) | `list_messages()`, `post_message()` |
 | `backend/app/services/absence_revision_service.py` | Nachträgliche Änderung durch die Lehrkraft (Hinweise, "Kann entfallen", Bemerkungen; **nicht** Datum/Zeiten) | `revise_absence()` |
+| `backend/app/services/user_cleanup_service.py` | Löscht inaktive Benutzer (keine Anmeldung seit `ABSENCE_RETENTION_DAYS`, keine Abwesenheit/Nachricht mehr) | `cleanup_inactive_users()` |
 | `backend/app/services/attachment_service.py` | File Management (235 LOC) | `validate_file()`, `save_file()`, `delete_file()`, `get_file_path()` |
 | `backend/app/services/permission_service.py` | Authorization (134 LOC) | `can_view_absence()`, `can_edit_absence()`, `can_approve_absence()`, `can_complete_absence()` |
 | `backend/app/services/pdf_service.py` | PDF Form Generation (364 LOC) | `get_available_forms()`, `generate_filled_pdf()` |
@@ -156,7 +157,7 @@ AbsenzFlow/
 
 | Datei | Beschreibung | Funktionen |
 |-------|--------------|-----------|
-| `backend/app/utils/email_utils.py` | Email Helpers | `get_recipients_by_roles()`, `REASON_LABELS` |
+| `backend/app/utils/email_utils.py` | Email Helpers | `get_recipients_by_roles()` |
 | `backend/app/utils/time_format_utils.py` | Time Formatting (126 LOC) | `format_webuntis_time()`, `get_time_from_period()`, `get_time_for_period()` |
 | `backend/app/utils/absence_utils.py` | Absence Validation (99 LOC) | `validate_date_range()`, `is_lesson_in_period()` |
 
@@ -203,14 +204,18 @@ docker-compose up -d
 
 ### 2. Datenbank-Migrationen
 
-Manuelle SQL-Migrationen in `backend/migrations/`:
+SQL-Migrationen in `backend/migrations/` laufen **automatisch beim Backend-Start** (`app/core/migrations.py`, abschaltbar mit `AUTO_MIGRATE=false`):
 
-```bash
-# Auf Deployment-Server:
-docker-compose exec -T postgres psql -U absenzflow -d absenzflow < backend/migrations/001_initial.sql
-```
+- `schema_migrations` merkt sich, welche Dateien angewendet sind; ausstehende laufen in Namensreihenfolge, jede in einer eigenen Transaktion. Schlägt eine fehl, startet das Backend nicht.
+- Leere DB: Schema aus den Modellen (`create_all`), alle Dateien gelten als angewendet.
+- Bestehende DB ohne `schema_migrations`: wird als Stand `008` übernommen (v1.1.0); ältere Stände bricht der Start mit Hinweis ab.
+- Ohne Autostart: `docker-compose exec backend python scripts/init_db.py`.
 
-**Konvention:** Dateien nummerieren (`001_`, `002_`, etc.), aussagekräftige Namen.
+**Konvention:**
+- Dateien nummerieren (`009_`, `010_`, …), aussagekräftige Namen, nie eine angewendete Datei nachträglich ändern.
+- Möglichst idempotent schreiben (`IF NOT EXISTS`/`IF EXISTS`).
+- Model **und** Migration immer zusammen ändern: Neuinstallationen bekommen das Schema aus den Modellen, bestehende aus den Migrationen.
+- Reine Datenmigrationen (UPDATE) laufen bei Neuinstallationen nicht – dort gibt es keine Daten.
 
 ### 3. Backend-Änderungen
 
@@ -286,8 +291,8 @@ git pull origin main  # oder feature-branch
 # Backend neu starten
 docker-compose up -d --build backend
 
-# Migrationen ausführen (falls nötig)
-docker-compose exec -T postgres psql -U absenzflow -d absenzflow < backend/migrations/XXX_new.sql
+# Migrationen laufen beim Start automatisch – im Log prüfen:
+docker-compose logs backend | grep -i migration
 
 # WordPress-Plugin aktualisieren
 # PHP-Dateien + build/ kopieren
@@ -315,7 +320,18 @@ docker-compose exec backend env | grep WORDPRESS_PROXY_SECRET
 - **Verlauf** (`absence_messages`, Migration `008_`): `inquiry` (Planung/Abteilungsleitung/Admin), `reply` (Lehrkraft, nur nach einer Rückfrage), `change` (automatisch). Offen nur bei Status `submitted`/`approved`, danach nur lesbar.
 - **Endpoints:** `GET/POST /absences/{id}/messages`, `PATCH /absences/{id}/details`.
 - **Änderungen durch die Lehrkraft:** nur bei `submitted`/`approved`. Ab `approved` wird ein `change`-Eintrag geschrieben und Abteilungsleitung, Planung und Admins werden per Mail informiert; vorher niemand. Datum/Zeiten sind bewusst nicht änderbar (neue Abwesenheit anlegen).
-- **Deployment:** Migration `008_add_absence_messages.sql` ausführen.
+- **Deployment:** Migration `008_add_absence_messages.sql` (läuft automatisch).
+
+### Datenschutz-Entscheidungen (DSV-BW-Audit, 2026-12-17)
+
+Details und Begründungen: [docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md). Kurz:
+- **Abteilungsleitungen sehen alle Abwesenheiten** – bewusst so (abteilungsübergreifende Koordination). Nicht "reparieren" ohne Feature-Request; dann konfigurierbar machen.
+- **Mails ohne Grund:** Name, Zeitraum und Link ja, Abwesenheitsgrund nein (weder Text noch HTML).
+- **Logs ohne E-Mail-Adressen, Betreffzeilen und Original-Dateinamen;** Benutzer im Log per ID.
+- **Inaktive Benutzer** werden vom täglichen Cleanup gelöscht (`users.last_seen_at`, Migration `010_`).
+- **CSRF:** Kein eigener `rest_authentication_errors`-Filter im Proxy – WordPress prüft die REST-Nonce. Links (Downloads) brauchen `?_wpnonce=`.
+- **Deployment:** Migrationen `009_drop_notifications.sql` und `010_add_user_last_seen.sql` (laufen automatisch).
+- **Abgelaufene Nonce** (Tab > 12–24 h offen): axios-Interceptor in `client.ts` erkennt `rest_cookie_invalid_nonce` bzw. 401 `rest_forbidden` und zeigt `SessionExpiredBanner` („Seite neu laden“).
 
 ### Neues Feld zu Absences hinzufügen
 
@@ -728,8 +744,8 @@ Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>"
 
 ## Letzte Aktualisierung
 
-- Datum: 2026-02-06
-- Version: Nach Service Refactorings (PDF Service + Absence Service)
+- Datum: 2026-12-17
+- Version: Nach Datenschutz-Fixes aus dem DSV-BW-Audit (siehe docs/DATENSCHUTZ.md)
 - Von: Claude Sonnet 4.5 (mit User Seyfried)
 
 ---

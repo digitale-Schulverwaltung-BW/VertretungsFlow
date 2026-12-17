@@ -172,8 +172,11 @@ docker-compose ps
 
 ### 4. Datenbank initialisieren
 
+Passiert beim Start des Backends automatisch (Schema und Migrationen).
+Prüfen:
+
 ```bash
-docker-compose exec backend python scripts/init_db.py
+docker-compose logs backend | grep -i migration
 ```
 
 ### 5. Backend testen

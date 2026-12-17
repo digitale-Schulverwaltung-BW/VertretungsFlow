@@ -14,8 +14,18 @@ import type {
   AbsenceMessage,
   AbsenceRevisionRequest,
 } from '../types';
+import { isSessionExpiredError, notifySessionExpired } from './sessionExpired';
 
 // Note: Window.vertretungsflowConfig type is defined in types/index.ts
+
+// Alle WordPress-Requests (Proxy, Upload, PDF, Lehrkräfte) laufen über die
+// globale axios-Instanz: abgelaufene Nonce/Anmeldung dort einmal erkennen.
+axios.interceptors.response.use(undefined, async (error: unknown) => {
+  if (await isSessionExpiredError(error)) {
+    notifySessionExpired();
+  }
+  return Promise.reject(error);
+});
 
 class APIClient {
   private baseURL: string;
@@ -369,8 +379,12 @@ class APIClient {
    * Get download URL for attachment
    */
   getAttachmentDownloadUrl(absenceId: number, attachmentId: number): string {
-    // Use WordPress proxy for auth-protected download
-    return `/wp-json/vertretungsflow/v1/proxy/download/${absenceId}/${attachmentId}`;
+    // Use WordPress proxy for auth-protected download. A plain link cannot send
+    // the X-WP-Nonce header, so the nonce goes in _wpnonce (WordPress checks
+    // either one; without it the request counts as logged out).
+    const url = `/wp-json/vertretungsflow/v1/proxy/download/${absenceId}/${attachmentId}`;
+    const nonce = typeof window !== 'undefined' && window.vertretungsflowConfig?.nonce;
+    return nonce ? `${url}?_wpnonce=${encodeURIComponent(nonce)}` : url;
   }
 
   /**

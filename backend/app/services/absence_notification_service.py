@@ -4,16 +4,13 @@ Business logic for sending absence-related email notifications
 """
 
 import logging
-from typing import List, Optional, cast
+from typing import List, Optional
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.models import Absence, AbsenceStatus, User, UserRole
 from app.services.email_service import email_service
-from app.utils.email_utils import (
-    get_recipients_by_roles,
-    reason_label as label_for_reason,
-)
+from app.utils.email_utils import get_recipients_by_roles
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +41,6 @@ class AbsenceNotificationService:
 
             start_date_str = absence.start_date.strftime("%d.%m.%Y")
             end_date_str = absence.end_date.strftime("%d.%m.%Y")
-            reason_label = label_for_reason(cast(str, absence.reason))
 
             # Use absence.teacher for recipient — may differ from current_user
             # when an admin creates an absence on behalf of another teacher
@@ -56,7 +52,6 @@ class AbsenceNotificationService:
                 dept_head_emails=dept_head_emails,
                 planner_emails=planner_emails,
                 absence_id=absence.id,
-                reason=reason_label,
                 start_date=start_date_str,
                 end_date=end_date_str,
             )
@@ -330,14 +325,12 @@ class AbsenceNotificationService:
 
             start_date_str = absence.start_date.strftime("%d.%m.%Y")
             end_date_str = absence.end_date.strftime("%d.%m.%Y")
-            reason_label = label_for_reason(cast(str, absence.reason))
 
             success = await email_service.send_absence_deleted_notification(
                 teacher_name=teacher_name,
                 deleted_by_name=deleted_by_name,
                 admin_emails=admin_emails,
                 absence_id=absence.id,
-                reason=reason_label,
                 start_date=start_date_str,
                 end_date=end_date_str,
                 teacher_email=teacher_email,

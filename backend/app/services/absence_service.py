@@ -53,7 +53,7 @@ class AbsenceService:
         Raises:
             HTTPException: If validation fails
         """
-        logger.info(f"📝 Create absence request from user {current_user.username}")
+        logger.info(f"📝 Create absence request from user {current_user.id}")
 
         # Ziel-Lehrkraft bestimmen (Admin kann für andere Lehrkraft anlegen)
         target_teacher: Optional[User] = None
@@ -499,7 +499,7 @@ class AbsenceService:
         for absence in old_absences:
             try:
                 logger.info(
-                    f"Deleting old absence {absence.id} (end_date: {absence.end_date}, teacher: {absence.teacher.username})"
+                    f"Deleting old absence {absence.id} (end_date: {absence.end_date})"
                 )
                 self._delete_absence_record(absence.id, db)
                 deleted_count += 1

@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     ABSENCE_MIN_ADVANCE_DAYS: int = 0
     ABSENCE_AUTO_DELETE_ENABLED: bool = True
 
+    # Datenbank-Migrationen beim Start automatisch ausführen (backend/migrations)
+    AUTO_MIGRATE: bool = True
+
     # Notification Configuration
     NOTIFY_DEPT_HEADS_ON_SUBMISSION: bool = True
 

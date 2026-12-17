@@ -17,6 +17,8 @@ test_backend:
   variables:
     # Skip production secret validation in test environment
     SKIP_SECURITY_VALIDATION: "true"
+    # Integrationstest der Migrationen gegen den Postgres-Service
+    TEST_POSTGRES_URL: "postgresql://absenzflow:password@postgres:5432/absenzflow_test"
   before_script:
     - cd backend
     - pip install -r requirements-dev.txt

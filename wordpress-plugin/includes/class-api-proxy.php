@@ -17,38 +17,10 @@ class VertretungsFlow_API_Proxy {
     
     private function __construct() {
         add_action('rest_api_init', array($this, 'register_routes'));
-        add_filter('rest_authentication_errors', array($this, 'allow_cookie_auth'));
-    }
-
-    /**
-     * Allow cookie authentication for our endpoint
-     */
-    public function allow_cookie_auth($result) {
-        // If already authenticated, return early
-        if ($result === true || is_wp_error($result)) {
-            return $result;
-        }
-
-        // Check if this is one of our endpoints
-        $uri = $_SERVER['REQUEST_URI'];
-        if (
-            strpos($uri, '/vertretungsflow/v1/proxy') !== false ||
-            strpos($uri, '/vertretungsflow/v1/teachers') !== false ||
-            strpos($uri, '/absenzflow/v1/proxy') !== false ||
-            strpos($uri, '/absenzflow/v1/teachers') !== false
-        ) {
-            // Check if user is logged in via WordPress session
-            if (is_user_logged_in()) {
-                // Allow cookie authentication for this endpoint
-                return true;
-            }
-            // Debug: log why auth failed
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                error_log('VertretungsFlow: Cookie auth failed - user not logged in. User ID: ' . get_current_user_id());
-            }
-        }
-
-        return $result;
+        // Kein eigener rest_authentication_errors-Filter: Cookie-Auth läuft
+        // über die Standardprüfung von WordPress (rest_cookie_check_errors).
+        // Die verlangt die REST-Nonce (X-WP-Nonce oder _wpnonce) und schützt
+        // so vor CSRF; ohne Nonce gilt der Request als nicht angemeldet.
     }
     
     /**

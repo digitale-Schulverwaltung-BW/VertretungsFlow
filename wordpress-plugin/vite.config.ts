@@ -8,6 +8,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    // tests/ enthält Playwright-Specs (npx playwright test), nicht für vitest
+    include: ['src/**/*.test.{ts,tsx}'],
     css: true,
   },
   build: {

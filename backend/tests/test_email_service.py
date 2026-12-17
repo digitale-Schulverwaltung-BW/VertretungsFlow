@@ -174,7 +174,6 @@ class TestSendAbsenceSubmittedNotification:
                 dept_head_emails=["head1@schule.de", "head2@schule.de"],
                 planner_emails=["planner@schule.de"],
                 absence_id=42,
-                reason="Krankheit",
                 start_date="10.02.2026",
                 end_date="12.02.2026",
             )
@@ -198,7 +197,6 @@ class TestSendAbsenceSubmittedNotification:
                 dept_head_emails=["head@schule.de"],
                 planner_emails=[],
                 absence_id=42,
-                reason="Krankheit",
                 start_date="10.02.2026",
                 end_date="10.02.2026",
             )
@@ -220,7 +218,6 @@ class TestSendAbsenceSubmittedNotification:
                 dept_head_emails=["head@schule.de"],
                 planner_emails=["planner@schule.de"],
                 absence_id=42,
-                reason="Krankheit",
                 start_date="10.02.2026",
                 end_date="10.02.2026",
             )
@@ -239,7 +236,6 @@ class TestSendAbsenceSubmittedNotification:
                 dept_head_emails=["head@schule.de"],
                 planner_emails=[],
                 absence_id=42,
-                reason="Krankheit",
                 start_date="10.02.2026",
                 end_date="10.02.2026",
             )
@@ -257,7 +253,6 @@ class TestSendAbsenceSubmittedNotification:
                 dept_head_emails=[],
                 planner_emails=[],
                 absence_id=42,
-                reason="Krankheit",
                 start_date="10.02.2026",
                 end_date="10.02.2026",
             )

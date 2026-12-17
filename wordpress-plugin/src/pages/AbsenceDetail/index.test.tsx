@@ -110,7 +110,7 @@ const mockAbsenceWithPersonalReason: Absence = {
   ...mockAbsence,
   id: 3,
   reason: 'personal',
-  personal_reason: 'Arzttermin',
+  personal_reason: 'Behördentermin',
 }
 
 const mockAbsenceWithAdminNotes: Absence = {

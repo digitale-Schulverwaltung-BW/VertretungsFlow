@@ -6,6 +6,7 @@ import api from '../../api/client';
 import type { Absence, AbsenceRevisionRequest, User } from '../../types';
 import { getAbsenceReasonLabel } from '../../constants';
 import MessageThread from './MessageThread';
+import HealthDataHint from '../../components/HealthDataHint';
 
 interface NavEntry {
   id: number;
@@ -427,6 +428,7 @@ const AbsenceDetail: React.FC = () => {
                 disabled={saving}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
+              <HealthDataHint />
             </div>
           ) : (
             absence.admin_notes && (
@@ -665,6 +667,7 @@ const AbsenceDetail: React.FC = () => {
                 placeholder="Wird in der E-Mail an die Lehrkraft mitgeschickt – bei „Ablehnen“ und „Als erledigt markieren“."
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
+              <HealthDataHint />
               <p className="text-xs text-gray-500 mt-1">
                 {feedback.length} / {MAX_FEEDBACK_LENGTH}
               </p>

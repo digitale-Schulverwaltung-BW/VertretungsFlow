@@ -57,6 +57,8 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    # Letzte Anmeldung (tagesgenau); Grundlage für das Löschen inaktiver Benutzer
+    last_seen_at = Column(DateTime, nullable=True)
 
     # Relationships
     absences = relationship(
@@ -217,34 +219,6 @@ class AbsenceMessage(Base):
     # Relationships
     absence = relationship("Absence", back_populates="messages")
     author = relationship("User", foreign_keys=[author_id])
-
-
-class Notification(Base):
-    """
-    Benachrichtigungen
-    Tracking von versendeten E-Mails
-    """
-
-    __tablename__ = "notifications"
-
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    absence_id = Column(Integer, ForeignKey("absences.id"), nullable=True)
-
-    # Notification Details
-    notification_type = Column(
-        String(50)
-    )  # z.B. "absence_submitted", "absence_approved"
-    subject = Column(String(255))
-    body = Column(Text)
-
-    # Status
-    sent = Column(Boolean, default=False)
-    sent_at = Column(DateTime, nullable=True)
-    error = Column(Text, nullable=True)
-
-    # Timestamps
-    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class WebUntisCache(Base):

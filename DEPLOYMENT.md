@@ -170,7 +170,30 @@ curl http://localhost:8000/health
 docker-compose -f docker-compose.prod.yml logs backend | grep "Security validation"
 
 # Erwartet: "✅ Security validation passed - no default secrets detected"
+
+# Datenbank-Migrationen prüfen
+docker-compose -f docker-compose.prod.yml logs backend | grep -i migration
+
+# Erwartet: "Database schema is up to date" oder "Applied N migration(s): [...]"
 ```
+
+### Datenbank-Migrationen
+
+Das Backend bringt die Datenbank beim Start selbst auf den neuesten Stand.
+Manuelles Ausführen von SQL-Dateien ist nicht mehr nötig.
+
+- Angewendete Migrationen stehen in der Tabelle `schema_migrations`.
+- **Neuinstallation:** Das Schema wird vollständig angelegt.
+- **Bestehende Installation (bisher manuell migriert):** Beim ersten Start
+  wird der Stand `008` (v1.1.0) übernommen, danach laufen die neueren
+  Migrationen. Fehlt die Tabelle `absence_messages`, also Migration `008`,
+  startet das Backend nicht und meldet das. Dann `008_add_absence_messages.sql`
+  manuell ausführen und neu starten.
+- **Fehlgeschlagene Migration:** Sie wird zurückgerollt, das Backend startet
+  nicht und das Log nennt die Datei. Ursache beheben, neu starten.
+- **Vor jedem Update ein Backup ziehen** (siehe unten).
+- Abschalten mit `AUTO_MIGRATE=false`. Dann vor dem Start
+  `docker-compose exec backend python scripts/init_db.py` ausführen.
 
 ---
 

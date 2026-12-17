@@ -270,7 +270,7 @@ async def refresh_webuntis_cache(
     db.query(WebUntisCache).delete()
     db.commit()
 
-    logger.info(f"WebUntis cache cleared by {current_user.username}")
+    logger.info(f"WebUntis cache cleared by user {current_user.id}")
 
     return {
         "message": "WebUntis cache cleared. Next absence will refresh data.",
@@ -345,11 +345,17 @@ async def trigger_cleanup(
     """
     from app.core.config import settings
     from app.services.absence_service import absence_service
+    from app.services.user_cleanup_service import user_cleanup_service
 
-    logger.info(f"Manual cleanup triggered by {current_user.username}")
+    logger.info(f"Manual cleanup triggered by user {current_user.id}")
 
     result = absence_service.cleanup_old_absences(
         db=db, retention_days=settings.ABSENCE_RETENTION_DAYS
+    )
+    result.update(
+        user_cleanup_service.cleanup_inactive_users(
+            db=db, retention_days=settings.ABSENCE_RETENTION_DAYS
+        )
     )
 
     return {

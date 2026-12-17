@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import api from '../../api/client';
+import HealthDataHint from '../../components/HealthDataHint';
 import type { AbsenceMessage, AbsenceStatus, MessageKind, UserRole } from '../../types';
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -132,6 +133,7 @@ const MessageThread: React.FC<MessageThreadProps> = ({
             }
             className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
+          <HealthDataHint />
           <div className="flex items-center justify-between mt-1">
             <p className="text-xs text-gray-500">
               {text.length} / {MAX_MESSAGE_LENGTH}

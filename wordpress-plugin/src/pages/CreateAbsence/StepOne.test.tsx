@@ -198,9 +198,9 @@ describe('StepOne - Absence Wizard Step 1', () => {
       await user.selectOptions(reasonSelect, 'personal')
 
       const reasonInput = screen.getByLabelText(/Begründung/i) as HTMLInputElement
-      await user.type(reasonInput, 'Arzttermin')
+      await user.type(reasonInput, 'Behördentermin')
 
-      expect(reasonInput.value).toBe('Arzttermin')
+      expect(reasonInput.value).toBe('Behördentermin')
     })
   })
 

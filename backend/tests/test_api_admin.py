@@ -419,12 +419,21 @@ class TestTriggerCleanup:
 
         mock_service = Mock()
         mock_service.cleanup_old_absences.return_value = mock_cleanup_result
+        mock_user_cleanup = Mock()
+        mock_user_cleanup.cleanup_inactive_users.return_value = {"deleted_users": 2}
 
-        with patch("app.services.absence_service.absence_service", mock_service):
+        with (
+            patch("app.services.absence_service.absence_service", mock_service),
+            patch(
+                "app.services.user_cleanup_service.user_cleanup_service",
+                mock_user_cleanup,
+            ),
+        ):
             result = await unwrap(trigger_cleanup)(
                 request=make_mock_request(), current_user=current_user, db=db
             )
 
-        assert result["result"] == mock_cleanup_result
+        assert result["result"]["deleted"] == 5
+        assert result["result"]["deleted_users"] == 2
         assert result["triggered_by"] == "admin_user"
         assert "timestamp" in result

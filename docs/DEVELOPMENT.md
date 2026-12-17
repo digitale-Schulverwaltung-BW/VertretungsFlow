@@ -35,8 +35,7 @@ cp ../.env.example ../.env
 # PostgreSQL starten (Docker)
 docker-compose up -d postgres
 
-# Migrations (TODO: Alembic einrichten)
-alembic upgrade head
+# Schema/Migrationen: legt das Backend beim Start automatisch an
 ```
 
 ### 4. Backend starten
@@ -115,24 +114,28 @@ npm run test
 
 ## 🗄️ Datenbank Migrations
 
+Kein Alembic: nummerierte SQL-Dateien in `backend/migrations/`, die das
+Backend beim Start automatisch anwendet (`app/core/migrations.py`, Tabelle
+`schema_migrations`).
+
 ### Neue Migration erstellen
 
-```bash
-cd backend
-alembic revision --autogenerate -m "Add new table"
-```
+1. Model in `backend/app/models/models.py` ändern.
+2. Passende SQL-Datei mit der nächsten Nummer anlegen, z.B.
+   `backend/migrations/011_add_foo.sql`, möglichst idempotent
+   (`ADD COLUMN IF NOT EXISTS`).
+3. Backend neu starten – die Migration läuft automatisch.
 
-### Migrations anwenden
+### Migrations anwenden ohne Neustart
 
 ```bash
-alembic upgrade head
+docker-compose exec backend python scripts/init_db.py
 ```
 
 ### Migration rückgängig
 
-```bash
-alembic downgrade -1
-```
+Es gibt keine automatischen Downgrades. Rückweg: Backup einspielen oder
+eine neue Migration schreiben, die die Änderung zurücknimmt.
 
 ## 🔌 API Development
 

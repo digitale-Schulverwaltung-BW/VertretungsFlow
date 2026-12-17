@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import api from '../../api/client';
+import HealthDataHint from '../../components/HealthDataHint';
 import type { Lesson, Absence } from '../../types';
 import type { StepOneData } from './StepOne';
 
@@ -309,6 +310,7 @@ const StepTwo: React.FC<StepTwoProps> = ({ stepOneData, onBack, onSubmit }) => {
                 placeholder="z.B. Hinweise zur Vertretungsplanung..."
                 className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
+              <HealthDataHint />
             </div>
 
             {/* File Upload */}
@@ -335,6 +337,8 @@ const StepTwo: React.FC<StepTwoProps> = ({ stepOneData, onBack, onSubmit }) => {
                 </svg>
                 Dateien hinzufügen
               </label>
+
+              <HealthDataHint upload />
 
               {uploadError && <p className="mt-2 text-sm text-red-600">{uploadError}</p>}
 

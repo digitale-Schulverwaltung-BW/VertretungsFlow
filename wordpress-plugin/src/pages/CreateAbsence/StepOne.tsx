@@ -7,6 +7,7 @@ import 'react-day-picker/dist/style.css';
 import type { AbsenceReason, User, TeacherInfo } from '../../types';
 import { ABSENCE_REASONS } from '../../constants';
 import api from '../../api/client';
+import HealthDataHint from '../../components/HealthDataHint';
 
 interface StepOneProps {
   onNext: (data: StepOneData) => void;
@@ -411,10 +412,11 @@ const StepOne: React.FC<StepOneProps> = ({ onNext }) => {
                 id="personalReason"
                 value={personalReason}
                 onChange={(e) => setPersonalReason(e.target.value)}
-                placeholder="z.B. Arzttermin"
+                placeholder="z.B. Behördentermin, Umzug"
                 className="max-w-sm w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 required
               />
+              <HealthDataHint />
             </div>
           )}
 

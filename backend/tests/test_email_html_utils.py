@@ -46,7 +46,6 @@ class TestSubmittedHtml:
     def test_returns_valid_html(self):
         html = submitted_html(
             "Max Muster",
-            "Krankheit",
             "10.02.2026",
             "12.02.2026",
             "http://example.com/absence/42",
@@ -56,27 +55,24 @@ class TestSubmittedHtml:
     def test_contains_teacher_name(self):
         html = submitted_html(
             "Anna Bauer",
-            "Fortbildung",
             "01.03.2026",
             "01.03.2026",
             "http://example.com/absence/1",
         )
         assert "Anna Bauer" in html
 
-    def test_contains_reason(self):
+    def test_does_not_contain_reason(self):
         html = submitted_html(
             "Max Muster",
-            "Exkursion",
             "10.02.2026",
             "12.02.2026",
             "http://example.com/absence/42",
         )
-        assert "Exkursion" in html
+        assert "Grund" not in html
 
     def test_contains_dates(self):
         html = submitted_html(
             "Max Muster",
-            "Krankheit",
             "10.02.2026",
             "12.02.2026",
             "http://example.com/absence/42",
@@ -86,16 +82,13 @@ class TestSubmittedHtml:
 
     def test_contains_absence_url(self):
         url = "http://schule.de/#/absence/99"
-        html = submitted_html(
-            "Max Muster", "Krankheit", "10.02.2026", "10.02.2026", url
-        )
+        html = submitted_html("Max Muster", "10.02.2026", "10.02.2026", url)
         assert url in html
 
     def test_has_green_approve_button(self):
         """Abteilungsleitung soll grünen Genehmigen-Button sehen"""
         html = submitted_html(
             "Max Muster",
-            "Krankheit",
             "10.02.2026",
             "12.02.2026",
             "http://example.com/absence/42",
@@ -105,9 +98,7 @@ class TestSubmittedHtml:
 
     def test_button_href_matches_url(self):
         url = "http://schule.de/#/absence/5"
-        html = submitted_html(
-            "Max Muster", "Krankheit", "10.02.2026", "10.02.2026", url
-        )
+        html = submitted_html("Max Muster", "10.02.2026", "10.02.2026", url)
         assert f'href="{url}"' in html
 
 
@@ -277,29 +268,29 @@ class TestDeletedHtml:
     """HTML template: absence deleted by teacher (info for dept heads & planners)"""
 
     def test_returns_valid_html(self):
-        html = deleted_html("Max Muster", "Krankheit", "10.02.2026", "12.02.2026", 42)
+        html = deleted_html("Max Muster", "10.02.2026", "12.02.2026", 42)
         assert_valid_html(html)
 
     def test_contains_teacher_name(self):
-        html = deleted_html("Anna Bauer", "Fortbildung", "01.03.2026", "01.03.2026", 5)
+        html = deleted_html("Anna Bauer", "01.03.2026", "01.03.2026", 5)
         assert "Anna Bauer" in html
 
-    def test_contains_reason(self):
-        html = deleted_html("Max Muster", "Exkursion", "10.02.2026", "12.02.2026", 42)
-        assert "Exkursion" in html
+    def test_does_not_contain_reason(self):
+        html = deleted_html("Max Muster", "10.02.2026", "12.02.2026", 42)
+        assert "Grund" not in html
 
     def test_contains_dates(self):
-        html = deleted_html("Max Muster", "Krankheit", "10.02.2026", "12.02.2026", 42)
+        html = deleted_html("Max Muster", "10.02.2026", "12.02.2026", 42)
         assert "10.02.2026" in html
         assert "12.02.2026" in html
 
     def test_contains_absence_id(self):
-        html = deleted_html("Max Muster", "Krankheit", "10.02.2026", "12.02.2026", 99)
+        html = deleted_html("Max Muster", "10.02.2026", "12.02.2026", 99)
         assert "99" in html
 
     def test_no_action_button(self):
         """Info-Mail: keine Action-Buttons"""
-        html = deleted_html("Max Muster", "Krankheit", "10.02.2026", "12.02.2026", 42)
+        html = deleted_html("Max Muster", "10.02.2026", "12.02.2026", 42)
         assert "Abwesenheit genehmigen" not in html
         assert "Erledigt melden" not in html
 

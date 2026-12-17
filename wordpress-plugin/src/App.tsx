@@ -4,6 +4,7 @@ import api from './api/client';
 import Dashboard from './pages/Dashboard';
 import CreateAbsence from './pages/CreateAbsence';
 import AbsenceDetail from './pages/AbsenceDetail';
+import SessionExpiredBanner from './components/SessionExpiredBanner';
 import type { User } from './types';
 
 const Navigation: React.FC<{ user: User | null }> = ({ user }) => {
@@ -109,6 +110,7 @@ function App() {
       }}
     >
       <div className="min-h-screen bg-gray-50">
+        <SessionExpiredBanner />
         <Navigation user={displayUser} />
         <Routes>
           <Route path="/" element={<Dashboard />} />

@@ -76,7 +76,6 @@ def _wrap(header_html: str, content_html: str) -> str:
 
 def submitted_html(
     teacher_name: str,
-    reason: str,
     start_date: str,
     end_date: str,
     absence_url: str,
@@ -86,7 +85,6 @@ def submitted_html(
 
     Args:
         teacher_name: Name der Lehrkraft
-        reason: Abwesenheitsgrund (bereits übersetzt)
         start_date: Startdatum (DD.MM.YYYY)
         end_date: Enddatum (DD.MM.YYYY)
         absence_url: Direktlink zur Abwesenheit
@@ -101,7 +99,6 @@ def submitted_html(
     content = (
         f'<table style="{_TABLE_STYLE}">'
         + _detail_row("Lehrkraft", _esc(teacher_name))
-        + _detail_row("Grund", _esc(reason))
         + _detail_row("Von", _esc(start_date))
         + _detail_row("Bis", _esc(end_date))
         + "</table>"
@@ -348,7 +345,6 @@ def rejected_html(
 
 def deleted_html(
     teacher_name: str,
-    reason: str,
     start_date: str,
     end_date: str,
     absence_id: int,
@@ -359,7 +355,6 @@ def deleted_html(
 
     Args:
         teacher_name: Name der betroffenen Lehrkraft
-        reason: Abwesenheitsgrund (bereits übersetzt)
         start_date: Startdatum (DD.MM.YYYY)
         end_date: Enddatum (DD.MM.YYYY)
         absence_id: ID der gelöschten Abwesenheit
@@ -372,14 +367,14 @@ def deleted_html(
     header = (
         f'<h2 style="{_HEADER_GRAY}">Abwesenheitsmeldung gelöscht</h2>'
         f'<p style="{_SUBTITLE_STYLE}">'
-        f"{deleter} hat die Abwesenheitsmeldung von {teacher_name} gelöscht.</p>"
+        f"{_esc(deleter)} hat die Abwesenheitsmeldung von {_esc(teacher_name)} "
+        "gelöscht.</p>"
     )
     content = (
         f'<table style="{_TABLE_STYLE}">'
-        + _detail_row("Lehrkraft", teacher_name)
-        + _detail_row("Gelöscht von", deleter)
+        + _detail_row("Lehrkraft", _esc(teacher_name))
+        + _detail_row("Gelöscht von", _esc(deleter))
         + _detail_row("Abwesenheits-ID", f"#{absence_id}")
-        + _detail_row("Grund", _esc(reason))
         + _detail_row("Von", _esc(start_date))
         + _detail_row("Bis", _esc(end_date))
         + "</table>"
@@ -391,7 +386,6 @@ def deleted_html(
 
 def deleted_teacher_html(
     teacher_name: str,
-    reason: str,
     start_date: str,
     end_date: str,
     absence_id: int,
@@ -402,7 +396,6 @@ def deleted_teacher_html(
 
     Args:
         teacher_name: Name der Lehrkraft
-        reason: Abwesenheitsgrund (bereits übersetzt)
         start_date: Startdatum (DD.MM.YYYY)
         end_date: Enddatum (DD.MM.YYYY)
         absence_id: ID der gelöschten Abwesenheit
@@ -414,15 +407,14 @@ def deleted_teacher_html(
     header = (
         f'<h2 style="{_HEADER_RED}">Ihre Abwesenheitsmeldung wurde gelöscht</h2>'
         f'<p style="{_SUBTITLE_STYLE}">'
-        f"Ihre Abwesenheitsmeldung wurde von {deleted_by_name} entfernt.</p>"
+        f"Ihre Abwesenheitsmeldung wurde von {_esc(deleted_by_name)} entfernt.</p>"
     )
     content = (
         f'<table style="{_TABLE_STYLE}">'
         + _detail_row("Abwesenheits-ID", f"#{absence_id}")
-        + _detail_row("Grund", reason)
-        + _detail_row("Von", start_date)
-        + _detail_row("Bis", end_date)
-        + _detail_row("Gelöscht von", deleted_by_name)
+        + _detail_row("Von", _esc(start_date))
+        + _detail_row("Bis", _esc(end_date))
+        + _detail_row("Gelöscht von", _esc(deleted_by_name))
         + "</table>"
         + f'<p style="color: #6b7280; font-size: 13px; margin-top: 16px;">'
         f"Falls Sie Fragen haben, wenden Sie sich bitte an die Schulleitung.</p>"
