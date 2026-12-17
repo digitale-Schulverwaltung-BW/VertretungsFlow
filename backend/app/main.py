@@ -43,7 +43,7 @@ limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(
     title="VertretungsFlow API",
     description="API für Abwesenheitsmanagement mit WebUntis-Integration",
-    version="1.0.0",
+    version="1.2.0",
     docs_url="/docs" if settings.DEBUG else None,
     redoc_url="/redoc" if settings.DEBUG else None,
 )

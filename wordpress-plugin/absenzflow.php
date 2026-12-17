@@ -3,7 +3,7 @@
  * Plugin Name: VertretungsFlow
  * Plugin URI: https://github.com/your-org/absenzflow
  * Description: Abwesenheitsmanagement für Schulen mit WebUntis-Integration
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: Your School IT Team
  * Author URI: https://your-school.de
  * License: MIT
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin Konstanten
-define('VERTRETUNGSFLOW_VERSION', '1.1.0');
+define('VERTRETUNGSFLOW_VERSION', '1.2.0');
 define('VERTRETUNGSFLOW_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('VERTRETUNGSFLOW_PLUGIN_URL', plugin_dir_url(__FILE__));
 
